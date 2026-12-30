@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>潮痕之上 · 创作记录</title>
+<style>
+@page {size:1600px 1000px;margin:0}
+:root {--ink:#0b222a;--pale:#f1eee5;--brass:#d9b477;--muted:#a9bfc2;--line:#466066;
+ --serif:"Songti SC","STSong",serif;--latin:"Baskerville",serif}
+* {box-sizing:border-box}
+html,body,h1,h2,h3,figure,p {margin:0;padding:0}
+body {font:400 23px/1.76 "Hiragino Sans GB","Heiti SC",sans-serif;background:var(--ink);color:var(--pale);
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+section {width:1600px;height:1000px;position:relative;overflow:hidden;background:var(--ink);break-after:page}
+section:last-child {break-after:auto}
+img {width:100%;display:block;object-fit:cover}
+header {display:flex;align-items:center;gap:26px;height:102px;color:var(--brass);font-size:18px;letter-spacing:4px}
+header .line {height:1px;flex:auto;background:var(--line)}
+.latin,header strong {font:400 18px/1.3 var(--latin);letter-spacing:3.2px;text-transform:uppercase}
+.num {font:italic 24px/1.25 var(--latin);letter-spacing:1px}
+.cover>img {height:800px}
+.coverTitle {width:100%;height:200px;display:flex;align-items:center;padding:0 62px;gap:39px}
+.seal {width:99px;height:141px;color:var(--brass)}
+h1 {font:600 74px/1.10 var(--serif);letter-spacing:14px}
+.coverTitle .latin {color:var(--brass);letter-spacing:5.25px;font-size:17px;margin-top:12px;padding-left:4px}
+.story {font:400 27px/1.72 var(--serif);letter-spacing:2px;color:#e3e3da;margin-left:auto}
+.coverSign {padding:9px 0 9px 40px;border-left:1px solid var(--line);font-size:19px;color:var(--brass);letter-spacing:5px;text-align:right}
+.coverSign .latin {letter-spacing:2px;font-size:15px;margin-top:5px}
+.pad {padding:0 62px}
+h2 {font:600 53px/1.24 var(--serif);letter-spacing:3px;margin:0 0 23px}
+p {color:#dae2df;line-break:strict;text-align:justify}
+figure figcaption {color:var(--muted);font-size:18px;display:flex;align-items:baseline;line-height:1.55;padding-top:10px;gap:15px;letter-spacing:.6px}
+figcaption em {color:var(--brass);font:italic 20px/1 var(--latin);letter-spacing:.7px}
+.two {display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.first {width:986px}
+.first .two img {height:241px}
+.first>figure {margin-top:24px}
+.first>figure img {height:493px}
+.page2 aside {position:absolute;width:424px;left:1114px;top:104px}
+.kicker {font:400 15px/1.5 var(--latin);letter-spacing:3.4px;color:var(--brass);margin-bottom:20px}
+.page2 h2 {margin-top:7px}
+.page2 p {font-size:22.3px;line-height:1.82;margin-top:23px}
+.page2 aside img {height:351px;object-position:center;margin-top:39px}
+.light {background:#f3efe4;color:var(--ink);--brass:#966129;--line:#b6b9ab;--muted:#345154}
+.page3 .intro {display:flex;align-items:center;gap:78px;margin:10px 0 34px}
+.page3 p {color:#2c484b;width:940px;font-size:22px;line-height:1.7}
+.page3 h2 {margin:0;white-space:nowrap;min-width:410px}
+.page3 figure img {height:632px}
+.page3 figcaption {padding-top:17px;font-size:20px;gap:17px}
+.page3 .two {gap:26px}
+.marks {background:#0d252c}
+.marks .pair {display:grid;grid-template-columns:630px 816px;gap:30px}
+.marks .pair>figure img {height:786px}
+.marks article {height:839px;display:flex;flex-direction:column}
+.marks h2 {margin-top:11px}
+.marks p {font-size:22.3px;line-height:1.75;letter-spacing:.6px}
+.marks article figure {margin-top:auto;margin-bottom:15px}
+.marks article img {height:489px;object-position:center bottom}
+.meridian>img {position:absolute;width:600px;height:1000px;right:0;top:0}
+.page4 article {width:880px}
+.page4 figure img {height:414px}
+.page4 h2 {margin:31px 0 15px}
+.page4 .copy {font-size:22px;line-height:1.79}
+.page4 .spec {border-top:1px solid var(--line);margin-top:27px;padding-top:20px;color:#b1c6c7;font-size:17.5px;line-height:1.86}
+.spec b {font-weight:500;letter-spacing:2px;color:var(--brass);margin-right:15px}
+.inline {font-family:var(--latin);font-size:1.08em}
+.stamp {margin-left:auto;color:var(--brass);font:italic 19px/1.2 var(--latin);letter-spacing:1px}
+.coda>img {height:900px}
+.coda footer {height:100px;display:flex;align-items:center;padding:0 62px;gap:32px}
+.coda h2 {font-size:44px;margin:0;letter-spacing:10px}
+.coda strong {font-weight:400;color:var(--brass);letter-spacing:4.7px;font-size:17px}
+.coda p {border-left:1px solid var(--line);margin-left:auto;padding-left:44px;font:400 24px/1.6 var(--serif);letter-spacing:1.75px}
+.coda .num {margin-left:27px;color:var(--brass)}
+</style>
+</head>
+<body>
+<section class="cover">
+<img src="plates/wide.jpg" alt="披红色斗篷的守潮人走到山门，眺望雪山间悬浮的巨塔">
+<div class="coverTitle">
+<svg class="seal" viewBox="0 0 100 144" fill="none" stroke="currentColor">
+<g transform="translate(50,72)">
+<circle r="39" stroke-width="1.6"/><circle r="35.5" stroke-width=".8"/>
+<circle r="30" stroke-width=".8"/><circle r="18" stroke-width="1.4"/>
+<circle r="33" stroke-width="4" stroke-dasharray=".9 5.579"/>
+<path d="M0 -71V71 M-50 0H50 M-28 -28L-19 -19 M28 -28L19 -19 M-28 28L-19 19 M28 28L19 19"/>
+<path fill="#0b222a" d="M0 -56L5 0L0 56L-5 0Z"/><path fill="currentColor" d="M0 -56L4 0H0Z M0 56L-4 0H0Z"/>
+<circle r="6" fill="#0b222a"/><circle r="2" fill="currentColor"/>
+</g></svg>
+<div><h1>潮痕之上</h1><div class="latin">Above the Tidemark</div></div>
+<div class="story">潮水退入谷底，山门的铜针<br>还停在最后一次涨潮的刻度上。</div>
+<div class="coverSign">创作记录<div class="latin">Field Notes</div></div>
+</div></section>
+
+<section class="pad page2">
+<header><span>山门远眺</span><strong>THE OLD SHORE</strong><i class="line"></i><span class="num">01</span></header>
+<div class="first">
+<div class="two">
+<figure><img src="plates/blockout.jpg" alt="草坡上的红色人形，远处是两截未细分的柱体"><figcaption><em>A</em>第一版体块，用红色人形确定尺度</figcaption></figure>
+<figure><img src="plates/fracture.jpg" alt="断裂的塔基与带有肋拱的塔冠"><figcaption><em>B</em>拆开石芯，试出塔冠的宽度和断口</figcaption></figure>
+</div>
+<figure><img src="plates/plaster.jpg" alt="从同一山门机位拍摄的灰白材质试片"><figcaption><em>C</em>最终模型换上统一的灰白材质，隐藏体积云，检查光照和轮廓<span class="stamp">25.95 mm</span></figcaption></figure>
+</div>
+<aside>
+<h2>站在旧岸线上</h2>
+<p>概念图里最吸引我的是断塔间那一线蓝天。一个人站在草坡上，已经能望见目的地，却还猜不到怎么过去。</p>
+<p>我把镜头放在高出湖面约 86 米的山门旁。先让小路从阴影里拐出来，再把红披风移到阳光下。越过草尖，顺着帆船、断渡槽和林间的石亭，目光一直落到三公里外的塔基。</p>
+<figure><img src="plates/watcher.jpg" alt="守潮人的红色斗篷与手中的测潮杖"><figcaption><em>D</em>守潮人身上的日轮与手中的测潮杖</figcaption></figure>
+</aside>
+</section>
+
+<section class="light pad page3">
+<header><span>近景推敲</span><strong>CLIFF AND CANOPY</strong><i class="line"></i><span class="num">02</span></header>
+<div class="intro"><h2>岩壁上的树</h2>
+<p>远处的雪线随海拔、坡度和融水冲出的沟槽起伏。放大第一批试片，我发现近处的树冠却像折纸，苔藓在三角面的边缘戛然而止。我焊合岩柱的接缝，细分岩面，让苔藓爬过棱角，又把树冠拆成枝条和叶簇，让光从叶间漏下来。</p></div>
+<div class="two">
+<figure><img src="plates/before.jpg" alt="修改前的崖壁，阔叶树冠有折面"><figcaption><em>E</em>早期试片 · 树冠和岩台的轮廓</figcaption></figure>
+<figure><img src="plates/after.jpg" alt="修改后的崖壁，树冠露出枝叶间的空隙"><figcaption><em>F</em>同一机位重渲 · 枝叶间的空隙与风化后的棱角</figcaption></figure>
+</div>
+</section>
+
+<section class="pad marks">
+<header><span>测潮纹样</span><strong>MARKS OF THE TIDE</strong><i class="line"></i><span class="num">03</span></header>
+<div class="pair">
+<figure><img src="plates/dial.jpg" alt="常春藤下，石质山门上嵌有带指针的青铜刻度盘"><figcaption><em>G</em>旧岸的铜盘，青绿的轴心与测潮杖上的宝石相呼应</figcaption></figure>
+<article>
+<h2>从山门到渡口</h2>
+<p>山路消失在草坡背后。我想在看不见路的地方，也留下几个能认出的记号。山门上的铜针和圆环，隔着一公里多的水汽，又出现在白帆和桥墩上。</p>
+<p style="margin-top:13px">初版里，桥墩挡住了出水口。我把水流移到断拱边缘，按近七十米的落差重算弧线，再把水帘拆成粗细不一的水束，让夕阳透过飞沫。</p>
+<figure><img src="plates/bridge.jpg" alt="帆船穿过湖面，渡槽断口的水流注入湖中"><figcaption><em>H</em>渡槽下的帆船与失去铜针的测潮盘<span class="stamp">1.4 km</span></figcaption></figure>
+</article>
+</div>
+</section>
+
+<section class="pad page4 meridian">
+<img src="plates/vertical.jpg" alt="西崖仰视的全塔竖幅">
+<article>
+<header><span>西崖仰望</span><strong>THE MERIDIAN</strong><i class="line"></i><span class="num">04</span></header>
+<figure><img src="plates/gallery.jpg" alt="俯视塔冠顶层的观测台，拱廊环绕着塔针"><figcaption><em>I</em>移到塔冠上方，可以看见环形观测台和十六道门</figcaption></figure>
+<h2>悬潮仪</h2>
+<p class="copy">从西崖仰望，山门铜盘上的三十二格刻度，在塔冠上成了三十二道尖拱。守潮人把这圈尖拱绣在披风下摆，背着一座小小的测潮仪走过山谷。</p>
+<p class="copy" style="margin-top:14px">我试过让一组光环悬在断口。光环一亮，裂隙就显得浅了。最后只留下飞鸟。近处还能看清分叉的尾羽，到了塔下，只剩下一线银光。</p>
+<div class="spec"><div><b>制作</b>Blender 5.2.1 LTS　·　Cycles / Metal　·　程序化建模、几何节点实例与体积云</div>
+<div><b>出图</b>山门 7680 × 3840　·　西崖 3840 × 6400　·　湖面 5120 × 2880　·　16 位 PNG</div></div>
+</article>
+</section>
+
+<section class="coda">
+<img src="plates/crossing.jpg" alt="黄昏，守潮人站在船头，渡槽的落水映着夕阳">
+<footer><h2>归帆</h2><strong class="latin">The Crossing</strong><p>镜头降到水面上方两米。山门下的守潮人已经登船，日头正落进渡槽的断口。</p><span class="num">05</span></footer>
+</section>
+</body></html>

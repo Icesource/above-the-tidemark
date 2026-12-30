@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>潮痕之上 · 观景</title>
+<style>
+* { box-sizing:border-box }
+:root {
+  --sea:#08171b; --paper:#f0ede4; --brass:#e1bd80; --dim:#a6babb; --line:#36484b;
+  --rim:clamp(22px,3vw,84px);
+  --song:"Songti SC","STSong","Source Han Serif SC",serif;
+  --latin:Baskerville,"Times New Roman",serif;
+  background:var(--sea); color:var(--paper); font:14px "Hiragino Sans GB","PingFang SC","Microsoft YaHei",sans-serif;
+}
+body {
+  margin:0; height:100vh; height:100dvh; overflow:hidden; user-select:none; -webkit-user-select:none;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; overscroll-behavior:none;
+}
+svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linejoin:round; stroke-linecap:round }
+button,a {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px; flex:none; height:42px;
+  color:var(--dim); background:none; padding:0; border:none; font:inherit; letter-spacing:1px;
+  cursor:pointer; text-decoration:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+}
+button[aria-pressed=true] { color:var(--brass) }
+button:hover,a:hover { color:var(--paper) }
+button:focus-visible,a:focus-visible { outline:1px solid var(--brass); outline-offset:3px }
+button:disabled { cursor:default; opacity:.38 }
+button.square { width:42px }
+[hidden] { display:none!important }
+.bar { display:flex; align-items:center; justify-content:space-between; margin-inline:var(--rim) }
+.group { display:flex; align-items:center }
+.line { background:var(--line); width:1px; height:17px; margin:0 20px; flex:none }
+header { height:clamp(72px,9vh,104px); position:relative }
+.mark { color:var(--brass); width:34px; height:52px; margin-right:15px; stroke-linecap:butt }
+h1 { margin:0; font:600 26px/1.1 var(--song); letter-spacing:6px; white-space:nowrap }
+.wordmark { font:10px/1.3 var(--latin); letter-spacing:1.94px; margin-top:4px; color:var(--brass); text-transform:uppercase }
+nav { gap:clamp(28px,4vw,86px); position:absolute; left:50%; transform:translateX(-50%) }
+nav button { position:relative; font:500 19px var(--song); letter-spacing:3px; white-space:nowrap }
+nav i { font:italic 16px var(--latin); letter-spacing:.3px; margin-right:2px }
+nav button[aria-pressed=true]::after {
+  content:""; position:absolute; left:0; right:3px; height:1px; bottom:0; background:var(--brass);
+}
+.tools { margin-right:-9px }
+.tools .line { margin-left:21px; margin-right:10px }
+main { position:relative; overflow:hidden; background:#051013; touch-action:none; cursor:zoom-in }
+main.enlarged { cursor:grab }
+main.hold { cursor:grabbing }
+#frame,#frame img { display:block; position:absolute; top:0; left:0; pointer-events:none; -webkit-user-drag:none }
+#frame img { width:100%; height:100%; object-fit:fill }
+#status,#exit {
+  position:absolute; background:#051013de; color:var(--paper); border:1px solid #e3c88a50; letter-spacing:1px;
+}
+#status { bottom:16px; left:50%; transform:translateX(-50%); pointer-events:none; padding:8px 15px; font-size:12px; white-space:nowrap }
+#exit { top:15px; right:15px; border-radius:50%; display:none }
+body.immersive { display:block }
+.immersive main { width:100%; height:100% }
+.immersive header,.immersive footer { display:none }
+.immersive:not(.quiet) #exit,.immersive #exit:focus-visible { display:inline-flex }
+.quiet main:not(.hold) { cursor:none }
+footer { min-height:clamp(64px,8vh,94px) }
+#detail { gap:clamp(21px,2.4vw,56px) }
+#detail>svg { color:var(--brass); width:19px; margin-right:-10px }
+.zoom { margin-right:-11px }
+.zoom .line { margin-right:12px }
+#percentage { width:57px; letter-spacing:.2px; font:16px var(--latin); font-variant-numeric:tabular-nums }
+#actual { font:16px var(--latin); letter-spacing:.1px }
+#fit { margin-left:5px }
+#clay span { white-space:nowrap }
+@media (min-width:1900px) and (min-height:970px) {
+  :root { font-size:16px } nav button { font-size:22px } h1 { font-size:29px } .wordmark { letter-spacing:2.4px }
+}
+@media(max-width:980px) {
+  nav { gap:24px } nav button { font-size:17px; letter-spacing:1.5px; gap:6px }
+  #detail { gap:19px } #detail>svg { display:none }
+}
+@media(max-width:830px) {
+  :root { --rim:18px }
+  nav i,.wordmark,.tools a span { display:none }
+  .tools a { width:42px } .tools .line { margin:0 5px }
+  h1 { font-size:22px; letter-spacing:3px } .mark { width:24px; height:40px; margin-right:9px }
+  footer { font-size:13px } #detail { gap:15px } .zoom .line { margin:0 8px 0 12px }
+  .zoom button.square { width:34px } #percentage { width:47px }
+  header { height:61px } footer { min-height:56px }
+}
+@media(max-width:690px) {
+  header,footer { flex-wrap:wrap }
+  header { height:auto; padding-top:max(7px,env(safe-area-inset-top)); padding-bottom:7px }
+  nav { position:static; transform:none; order:3; flex-basis:100%; justify-content:space-between; gap:0 }
+  nav i { display:inline } nav button { font-size:16px; letter-spacing:2px }
+  .tools a { width:auto } .tools a span { display:inline; font-size:13px } .tools .line { margin-left:16px }
+  #detail { flex-basis:100%; justify-content:space-between; gap:0; padding-block:4px; border-bottom:1px solid var(--line) }
+  .zoom { width:100%; justify-content:space-between; margin:0; padding-block:6px; padding-bottom:max(6px,env(safe-area-inset-bottom)) }
+  .zoom button.square { width:40px } .zoom .line { margin-inline:3px }
+  #clay { margin-right:auto } .zoom .line { margin:0 10px 0 16px }
+}
+@media(max-width:370px) {
+  :root { --rim:10px }
+  .zoom .line { margin:0 4px } #detail { font-size:12px } #detail button { letter-spacing:0 }
+  nav i { display:none }
+}
+@media(max-height:520px) and (orientation:landscape) {
+  :root { --rim:15px }
+  header,footer { height:44px; min-height:44px; padding-block:0; flex-wrap:nowrap }
+  h1 { font-size:18px } .mark { height:30px; width:20px; margin-right:7px }
+  nav { flex-basis:auto; gap:18px; order:0 } nav button { font-size:15px; height:34px; letter-spacing:1px }
+  nav i,.wordmark,.tools a span,#detail>svg,.zoom .line { display:none }
+  .zoom { width:auto; padding:0 } .zoom button.square { width:32px }
+  #detail { font-size:12px; flex-basis:auto; gap:12px; padding-block:0; border:0 }
+  #clay { margin-right:6px }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="group">
+    <svg class="mark" viewBox="0 0 100 144" aria-hidden="true">
+      <g transform="translate(50,72)">
+        <circle r="39" stroke-width="2.4"/><circle r="30"/><circle r="18" stroke-width="2.3"/>
+        <circle r="33" stroke-width="5" stroke-dasharray="1.8 4.68"/>
+        <path d="M0 -71V71 M-50 0H50 M-28 -28L-19 -19 M28 -28L19 -19 M-28 28L-19 19 M28 28L19 19"/>
+        <path fill="#08171b" d="M0 -56L5 0L0 56L-5 0Z"/><path fill="currentColor" d="M0 -56L4 0H0Z M0 56L-4 0H0Z"/>
+        <circle r="6" fill="#08171b"/><circle r="2" fill="currentColor"/>
+      </g>
+    </svg>
+    <div><h1>潮痕之上</h1><div class="wordmark">Above the Tidemark</div></div>
+  </div>
+  <nav class="group" aria-label="切换作品，也可按左右方向键">
+    <button title="山门远眺 · 潮痕之上"><i>01</i>旧岸</button>
+    <button title="西崖仰望 · 悬潮仪"><i>02</i>悬潮仪</button>
+    <button title="黄昏渡口 · 归帆"><i>03</i>归帆</button>
+  </nav>
+  <div class="group tools">
+    <a href="创作记录.pdf" target="_blank" rel="noopener" title="打开六页创作记录" aria-label="创作记录">
+      <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>
+      <span>创作记录</span>
+    </a>
+    <i class="line"></i>
+    <button class="square" id="full" title="全屏观景 · F，按 Esc 退出" aria-label="全屏观景">
+      <svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
+    </button>
+  </div>
+</header>
+<main id="stage" aria-label="滚轮缩放，拖动平移。按左右方向键切换，按 M 对照白模">
+  <div id="frame"></div>
+  <div id="status" role="status" hidden></div>
+  <button class="square" id="exit" title="退出全屏 · Esc" aria-label="退出全屏">
+    <svg viewBox="0 0 24 24"><path d="M3 9H9V3 M15 3V9H21 M21 15H15V21 M9 21V15H3"/></svg>
+  </button>
+</main>
+<footer class="bar">
+  <div class="group" id="detail" aria-label="放大看细节">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1V6 M1 12H6 M12 18V23 M18 12H23"/><circle cx="12" cy="12" r="1"/></svg>
+  </div>
+  <div class="group zoom">
+    <button id="clay" title="同机位白模对照 · M" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M2.8 6.8L12 1.8L21.2 6.8V17.2L12 22.2L2.8 17.2Z M2.8 6.8L12 11.8L21.2 6.8 M12 11.8V22.2"/></svg><span>白模</span>
+    </button>
+    <i class="line"></i>
+    <button class="square" id="minus" aria-label="缩小" title="缩小 · −"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
+    <button id="percentage" title="适合窗口 · 0"></button>
+    <button class="square" id="plus" aria-label="放大" title="放大 · +"><svg viewBox="0 0 24 24"><path d="M5 12H19 M12 5V19"/></svg></button>
+    <button class="square" id="actual" title="原图像素 · 1">1:1</button>
+    <button class="square" id="fit" title="适合窗口 · 0" aria-label="适合窗口">
+      <svg viewBox="0 0 24 24"><path d="M3 7V3H7 M17 3H21V7 M21 17V21H17 M7 21H3V17"/><rect x="6" y="8" width="12" height="8"/></svg>
+    </button>
+  </div>
+</footer>
+<script>
+'use strict';
+// Each study uses the original still. The last two numbers describe the box to keep in view.
+const artwork = [
+  {name:'潮痕之上',w:7680,h:3840,preview:3200,alt:'山门下，红披风的守潮人遥望峡谷中的断塔',spots:[
+    ['山门铜针',.13,.683,1140,1010], ['守潮人',.37,.78,1360,1120],
+    ['断渡槽',.64,.77,1400,740], ['雪岭流云',.777,.46,1600,1471]
+  ]},
+  {name:'悬潮仪',w:3840,h:6400,preview:1920,alt:'从西崖仰望悬浮的铜塔，鸟群飞过石拱',spots:[
+    ['崖间草木',.129,.748,991,1050], ['三十二拱',.5,.468,2074,972],
+    ['银燕鸥',.171,.311,1247,875], ['天顶铜环',.5,.191,1280,1192]
+  ]},
+  {name:'归帆',w:5120,h:2880,preview:3200,alt:'帆船迎着落日驶往断渡槽，瀑布落入湖中',spots:[
+    ['归帆号',.254,.568,1590,1244], ['船头旅人',.304,.666,733,494],
+    ['渡槽落水',.731,.562,997,1121], ['塔冠底部',.50,.144,1860,886]
+  ]}
+];
+const $ = id => document.getElementById(id);
+const nav = [...document.querySelectorAll('nav button')], stage=$('stage'), frame=$('frame');
+const clamp = (x,l,h) => Math.min(h,Math.max(l,x));
+const dpr = () => window.devicePixelRatio || 1;
+const point = e => {const r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+const pressed = (button,on) => button.setAttribute('aria-pressed',String(on));
+let index, work, W, H, scale, minimum, maximum, x, y, active=-1, plaster=false, preview, original, model, spotButtons=[];
+const touches = new Map();
+function message(text=''){
+  $('status').textContent=text;
+  $('status').hidden=!text;
+}
+function layer(src,alt){
+  const img = new Image();
+  img.decoding='async'; img.alt=alt;
+  img.onload=img.onerror=()=>{if(img.parentNode===frame) showLayers()};
+  img.hidden=true;
+  frame.appendChild(img); img.src=src;
+  return img;
+}
+function showLayers(){
+  const ready = img => img && img.complete && img.naturalWidth;
+  const failed = img => img && img.complete && !img.naturalWidth;
+  if(plaster && !model) model=layer('预览/'+work.name+'·白模.jpg',work.alt+' · 白模');
+  if(!plaster && !original && (scale*dpr()*work.w>work.preview*1.001 || failed(preview))){
+    original=layer(work.name+'.png',work.alt);
+  }
+  const selected=(plaster && ready(model)) ? model : ready(original) ? original : preview;
+  for(const img of frame.children) img.hidden=(img!==selected || !ready(img));
+  if(plaster && !ready(model)) message(failed(model)?'未找到白模图':'正在读取白模');
+  else if(!plaster && failed(original)) message(ready(preview)?'原图不可用，正在显示预览':'请将看图页与作品文件放在同一目录');
+  else if(!plaster && original && !ready(original)) message('正在读取原图');
+  else message();
+}
+function selectDetail(n){
+  active=n;
+  spotButtons.forEach((b,i)=>pressed(b,i===n));
+}
+function update(){
+  const width=scale*work.w, height=scale*work.h;
+  const bounded = (p,box,length) => (length<=box) ? (box-length)/2 : clamp(p,box-length,0);
+  const snap = p => Math.round(p*dpr())/dpr();
+  x=snap(bounded(x,W,width)); y=snap(bounded(y,H,height));
+  Object.assign(frame.style,{width:width+'px',height:height+'px',left:x+'px',top:y+'px'});
+  const home=scale<minimum+1e-6;
+  stage.classList.toggle('enlarged',!home);
+  $('minus').disabled=home; $('plus').disabled=scale>maximum-1e-6;
+  $('percentage').textContent=Math.round(100*scale*dpr())+'%';
+  pressed($('actual'),Math.abs(scale*dpr()-1)<.0001);
+  pressed($('fit'),home);
+  pressed($('clay'),plaster);
+  $('clay').querySelector('span').textContent=plaster?'成片':'白模';
+  showLayers();
+}
+function fit(){
+  scale=minimum; x=y=0; selectDetail(-1); update();
+}
+function zoom(factor,around=[W/2,H/2],to=around){
+  const z=clamp(factor,minimum,maximum);
+  x=to[0]-(around[0]-x)*z/scale; y=to[1]-(around[1]-y)*z/scale;
+  scale=z;
+  selectDetail(-1); update();
+}
+function focusDetail(n){
+  selectDetail(n);
+  const [,u,v,w,h]=work.spots[n];
+  scale=clamp(Math.min(W/w,H/h),minimum,maximum);
+  x=W/2-u*work.w*scale; y=H/2-v*work.h*scale; update();
+}
+function resize(reset=false){
+  const oldCenter=[W/2,H/2], atHome=scale===minimum;
+  W=stage.clientWidth; H=stage.clientHeight;
+  minimum=Math.min(W/work.w,H/work.h);
+  maximum=Math.max(2/dpr(),minimum*1.5);
+  if(reset || atHome) fit();
+  else if(active>=0) focusDetail(active);
+  else zoom(scale,oldCenter,[W/2,H/2]);
+}
+function display(i){
+  index=(i+artwork.length)%artwork.length; work=artwork[index];
+  nav.forEach((b,n)=>pressed(b,index===n));
+  document.title=index ? work.name+' · 潮痕之上' : '潮痕之上 · 旧岸';
+  if(nav.includes(document.activeElement)) nav[index].focus({preventScroll:true});
+  frame.replaceChildren(); model=original=null;
+  preview=layer('预览/'+work.name+'.jpg',work.alt);
+  spotButtons.forEach(b=>b.remove());
+  spotButtons=work.spots.map(([label],n)=>{
+    const b=document.createElement('button');
+    b.textContent=label; b.title='放大查看'+label+'，再按一次返回全图';
+    b.onclick=()=>active===n?fit():focusDetail(n);
+    $('detail').appendChild(b); return b;
+  });
+  resize(true);
+}
+nav.forEach((b,i)=>b.onclick=()=>display(i));
+$('fit').onclick=$('percentage').onclick=fit;
+$('actual').onclick=()=>zoom(1/dpr());
+$('minus').onclick=()=>zoom(scale/1.45);
+$('plus').onclick=()=>zoom(scale*1.45);
+$('clay').onclick=()=>{plaster=!plaster;update()};
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const delta=e.deltaY*(e.deltaMode===1?20:1);
+  zoom(scale*Math.exp(clamp(-delta*(e.ctrlKey ? .009 : .002),-.54,.54)),point(e));
+},{passive:false});
+stage.addEventListener('dblclick',e=>{
+  if(e.target!==stage)return;
+  if(scale>minimum+1e-6) fit(); else zoom(Math.max(1/dpr(),minimum*1.6),point(e));
+});
+const middle = (a,b) => [(a[0]+b[0])/2,(a[1]+b[1])/2];
+const distance = (a,b) => Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]));
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0 || e.target!==stage || touches.size>=2)return;
+  stage.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId,point(e)); stage.classList.add('hold');
+});
+stage.addEventListener('pointermove',e=>{
+  const before=touches.get(e.pointerId); if(!before)return;
+  const after=point(e); touches.set(e.pointerId,after);
+  if(touches.size===1){
+    if(scale>minimum) zoom(scale,before,after);
+  }
+  else {
+    const other=[...touches.values()].find(p=>p!==after);
+    zoom(scale*distance(after,other)/distance(before,other),middle(before,other),middle(after,other));
+  }
+});
+function release(e){
+  touches.delete(e.pointerId); if(!touches.size)stage.classList.remove('hold');
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,release);
+let timer;
+function wake(){
+  clearTimeout(timer); document.body.classList.remove('quiet');
+  if(document.body.classList.contains('immersive')) timer=setTimeout(()=>document.body.classList.add('quiet'),2200);
+}
+function immersion(on){
+  document.body.classList.toggle('immersive',on); wake(); resize();
+}
+function toggleScreen(){
+  if(document.body.classList.contains('immersive')){
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>immersion(false));
+    else immersion(false);
+  } else {
+    immersion(true);
+    if(document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(()=>{});
+  }
+}
+$('full').onclick=$('exit').onclick=toggleScreen;
+document.addEventListener('fullscreenchange',()=>immersion(!!document.fullscreenElement));
+document.addEventListener('pointermove',wake); document.addEventListener('pointerdown',wake);
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  switch(e.key.toLowerCase()){
+    case 'arrowleft':display(index-1);break;
+    case 'arrowright':display(index+1);break;
+    case 'm':$('clay').click();break;
+    case 'f':toggleScreen();break;
+    case 'escape':if(document.body.classList.contains('immersive'))toggleScreen();else fit();break;
+    case '0':fit();break;
+    case '1':$('actual').click();break;
+    case '=':case '+':$('plus').click();break;
+    case '-':$('minus').click();break;
+    default:return;
+  }
+  e.preventDefault();
+});
+display(0);
+window.addEventListener('resize',()=>resize());
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Working renders and local tools
+/proofs/
+__pycache__/
+*.blend[0-9]*
+*.blend
+/潮痕之上/*.png
+/潮痕之上/输出/
+.DS_Store
+node_modules/
+.env*
