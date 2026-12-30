@@ -18,7 +18,7 @@ export const places=[
     {name:'旧岸山门',sub:'STRAND GATE',xy:GATE,yaw:.016,pitch:.16},
     {name:'日晷台',sub:'THE SUN COURT',xy:[-46,-67],yaw:-.24,pitch:.261},
     {name:'西风回廊',sub:'WEST GALLERY',xy:[-72,49],yaw:-.38,pitch:.083},
-    {name:'鸣钟草甸',sub:'THE BELFRY',xy:[84.52,25.39],yaw:.201,pitch:.136},
+    {name:'鸣钟草甸',sub:'THE BELFRY',xy:[88.16,29.75],yaw:-.062,pitch:.347},
     {name:'冷杉径',sub:'FIR PASS',xy:[-16,111],yaw:.35,pitch:-.072},
     {name:'旧灯岬',sub:'LANTERN CAPE',xy:[95.3,175.45],yaw:.911,pitch:.11},
     {name:'镜湖渡口',sub:'MIRROR QUAY',xy:[26,259],yaw:.04,pitch:.187},

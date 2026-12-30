@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e262b">
+<title>潮痕之上 · Above the Tidemark</title>
+<meta name="description" content="披上红斗篷，沿着山径走到镜湖。乘归帆号穿过断渡槽，在悬塔上回望群山。可用键鼠或触屏游玩的三维漫游作品。">
+<meta property="og:title" content="潮痕之上 · Above the Tidemark">
+<meta property="og:description" content="从旧岸山门出发，去看一座悬在雪山之间的塔。">
+<meta property="og:image" content="./cover.jpg">
+<link rel="icon" href="./seal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body class="intro">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M2.5 5 9 2.8l6 2.4L21.5 3v15.8L15 21l-6-2.4-6.5 2.2zM9 3v15.5m6-13.2v15.4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.1"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.4 2.4M17.6 17.6 20 20M4 20l2.4-2.4M17.6 6.4 20 4"/></symbol>
+<symbol id="i-dusk" viewBox="0 0 24 24"><path d="M1 15h22M4 18.5h16M8 22h8M6.5 15a5.5 5.5 0 0 1 11 0M12 2v3M3.3 6.3l2 2m15.4-2-2 2"/></symbol>
+<symbol id="i-frame" viewBox="0 0 24 24"><path d="M3 9V4h5M3 15v5h5m8-16h5v5m0 6v5h-5"/><circle cx="12" cy="12" r="4.25"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 8c2.4 2 2.4 6 0 8m3-11c4.5 3.8 4.5 10.2 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M2.5 6h19M2.5 12h19M2.5 18h19"/><path d="m8 3 3 3-3 3-3-3zm8 6 3 3-3 3-3-3zm-7 6 3 3-3 3-3-3z" fill="#213337"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m-14 0L19 5"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M2.5 8V3H8M2.5 16v5H8M16 3h5.5v5M16 21h5.5v-5"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14" cy="3" r="1.6"/><path d="M5 10.5 11 7l4 4 5 1M9 9l-1 6 5 2 3 5M8 15l-1 4-5 2"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><circle cx="17.4" cy="3.3" r="1.6"/><path d="m5 8 4-3 6 3-4 6 6 2 1 6M2 16l5 2 4-4M14.4 9l3 3 4-3"/></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7M4 19l-2 2h20l-2-2"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M2 12h18m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 7h5l1-3h8l1 3h5v13H2z"/><circle cx="12" cy="13" r="4.6"/></symbol>
+</defs>
+</svg>
+<canvas id="canvas" tabindex="0" aria-label="潮痕之上，第三人称漫游。用 WASD 移动，按住 Shift 奔跑，拖动镜头，M 打开行旅图。"></canvas>
+<div id="interface">
+    <div id="edge"></div>
+    <div id="location" class="corner">
+        <img src="./seal.svg" alt="">
+        <div><strong id="landmark">旧岸山门</strong><span id="height">湖面以上 84 米</span></div>
+    </div>
+    <div id="bearing" aria-hidden="true"><div id="ticks"></div><i></i></div>
+    <nav id="tools" aria-label="行旅工具">
+        <button data-action="map" title="行旅图  M" aria-label="行旅图"><svg><use href="#i-map"/></svg></button>
+        <button data-action="light" title="日照  T" aria-label="切换白昼和黄昏"><svg><use href="#i-sun"/></svg></button>
+        <button data-action="audio" title="环境声  V" aria-pressed="false" aria-label="环境声"><svg><use href="#i-mute"/></svg></button>
+        <button data-action="photo" title="取景  P" aria-label="取景模式"><svg><use href="#i-frame"/></svg></button>
+        <button data-action="help" title="操作与设置  K" aria-label="操作与设置"><svg><use href="#i-menu"/></svg></button>
+    </nav>
+    <div id="title">
+        <div class="overline"><i></i><span>Above the Tidemark</span></div>
+        <h1>潮痕之上</h1>
+    </div>
+    <div id="guide">
+        <span><kbd>W A S D</kbd> 移动</span>
+        <span><kbd>Shift</kbd> 奔跑</span>
+        <span>拖动环视</span>
+        <span><kbd>M</kbd> 行旅图</span>
+    </div>
+    <div id="touch">
+        <div id="stick" role="application" aria-label="拖动摇杆行走"><div id="thumb"></div></div>
+        <div id="touchHelp">左手行走　右手环视</div>
+        <button data-action="run" id="dash" title="切换奔跑" aria-label="切换奔跑" aria-pressed="false"><svg><use href="#i-run"/></svg></button>
+        <button data-hold="jump" id="jump" title="跳跃" aria-label="跳跃"><svg><use href="#i-jump"/></svg></button>
+    </div>
+    <div id="journey" hidden>
+        <div id="crossing"></div>
+        <div class="bar"><span id="distance"></span></div>
+    </div>
+    <button id="interact" data-action="use" hidden>
+        <kbd>F</kbd><span>登上归帆号</span><svg><use href="#i-arrow"/></svg>
+    </button>
+    <div id="notify" role="status" aria-live="polite"></div>
+    <div id="cameraBar">
+        <button data-action="figure" aria-label="显示或隐藏人物"><svg><use href="#i-walk"/></svg> <span>人物</span></button>
+        <button data-action="shot" class="shutter"><svg><use href="#i-camera"/></svg> 保存画面</button>
+        <button data-action="photo"><svg><use href="#i-close"/></svg> 退出</button>
+    </div>
+</div>
+<dialog id="atlas" aria-labelledby="mapHeading">
+    <header>
+        <div><small>CHART OF THE OLD SHORE</small><h2 id="mapHeading">行旅图</h2></div>
+        <button data-action="close" class="close" aria-label="关闭行旅图"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="atlasBody">
+        <div id="chart"><canvas id="parchment" width="1152" height="1152"></canvas><div id="pins"></div><div id="position"></div></div>
+        <section>
+            <div class="indexline"><span>沿 途 九 景</span><i></i></div>
+            <div id="catalog"></div>
+            <p id="caption"></p>
+        </section>
+    </div>
+    <footer><span><b>◆</b> 选择地名即可前往</span><span class="keyOnly">M　收起行旅图</span></footer>
+</dialog>
+<dialog id="settings" aria-labelledby="helpHeading">
+    <header>
+        <div><small>FIELD GUIDE</small><h2 id="helpHeading">操作与设置</h2></div>
+        <button data-action="close" class="close" aria-label="关闭设置"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="body">
+        <p>从山门出发，循着系红绸的路灯下山。走上镜湖的木栈桥，乘归帆号去白石潮坛，再从潮坛登上悬塔。</p>
+        <div id="keyGuide">
+            <section><span>漫步</span><kbd>W A S D</kbd> / 方向键</section>
+            <section><span>奔跑</span><kbd>Shift</kbd> 按住　<kbd>C</kbd> 切换</section>
+            <section><span>跳跃</span><kbd>空格</kbd></section>
+            <section><span>交互</span><kbd>F</kbd> 登船 / 登塔</section>
+            <section><span>环视</span>拖动 / <kbd>Q E</kbd></section>
+            <section><span>镜头</span>滚轮缩放　<kbd>R</kbd> 回正</section>
+            <section><span>切换日照</span><kbd>T</kbd></section>
+            <section><span>环境声</span><kbd>V</kbd></section>
+            <section><span>行旅图</span><kbd>M</kbd></section>
+            <section><span>返回山门</span><kbd>1</kbd></section>
+            <section><span>取景</span><kbd>P</kbd>　保存 <kbd>J</kbd></section>
+            <section><span>隐藏界面</span><kbd>H</kbd></section>
+        </div>
+        <div id="fingerGuide">拖动左侧摇杆漫步，点右侧奔跑键切换速度。滑动空白处环视，双指捏合缩放，靠近渡口后轻触登船提示。</div>
+        <div class="quality">
+            <span>画质</span>
+            <div role="group" aria-label="画质">
+                <button data-level="auto">自动</button><button data-level="0">流畅</button>
+                <button data-level="1">均衡</button><button data-level="2">精细</button>
+            </div>
+        </div>
+        <div class="options">
+            <button data-action="gate"><img src="./seal.svg" alt=""> 返回山门</button>
+            <button data-action="centre"><svg><use href="#i-frame"/></svg> 镜头回正</button>
+            <button data-action="full"><svg><use href="#i-full"/></svg> 全屏</button>
+        </div>
+    </div>
+    <footer><a href="https://github.com/Icesource/above-the-tidemark" target="_blank" rel="noopener noreferrer">Above the Tidemark　↗</a><span>II　·　行旅版</span></footer>
+</dialog>
+<div id="fade"></div>
+<div id="loading" role="status" aria-live="polite">
+    <img src="./seal.svg" alt="">
+    <div class="smallTitle">潮痕之上</div><small>ABOVE THE TIDEMARK</small>
+    <div class="bar"><span id="amount"></span></div>
+    <p id="progress">正在载入山谷</p>
+    <button id="retry" hidden>重新载入</button>
+    <noscript>请启用 JavaScript 后重新打开。</noscript>
+</div>
+</body>
+</html>

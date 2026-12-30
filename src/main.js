@@ -12,8 +12,10 @@ import {approach,clamp} from './common.js';
 import {meadow} from './meadow.js';
 import {shadeField} from './daylight.js';
 import {forest} from './woods.js';
+import {shore} from './shore.js';
+import {lights} from './waymarks.js';
 import {courts} from './courts.js';
-import {Passage} from './voyage.js';
+import {Passage,flotilla} from './voyage.js';
 import {falls,vapour,motes} from './spray.js';
 import {migration} from './flocks.js';
 import {valleySound} from './sound.js';
@@ -24,10 +26,10 @@ const el=id=>document.getElementById(id);
 const canvas=el('canvas');
 
 async function start(){
-    stage(.14,'展开行旅图');
+    stage(.064,'展开行旅图');
     await paint();
     const r=renderer(canvas);
-    const a=await archive(v=>stage(v,'正在载入群山'));
+    const a=await archive((v,s)=>stage(v,s||'绘制山脊'));
     r.resources(a);
     sky(r);lake(r);range(r,a);
     const buildings=monuments(r,a);
@@ -40,7 +42,10 @@ async function start(){
     const flora=meadow(r,a);
     const woods=forest(r,world,field);
     const sites=courts(r,buildings.gate,world,field);
+    lights(r,buildings.gate,world,field);
+    const stone=shore(r,a,world,field);
     const ferry=new Passage(r,buildings,actor,chase);
+    const pilots=flotilla(r,a,buildings.vessel);
     field.finish();
     migration(r);
     falls(r);vapour(r);motes(r);
@@ -209,6 +214,7 @@ async function start(){
         }
         dusk=approach(dusk,Number(evening),2.59,dt);
         ferry.pose(time);
+        pilots(time);
         hero.mesh.visible=figure;
         r.U.uAbsent.value=figure?0:1;
         if(!actor.pause){
@@ -216,6 +222,7 @@ async function start(){
             sound.update(time,actor,step,ferry.riding);
         }
         flora(player,r.camera.position,q);woods(player,q);
+        stone(player,q);
         sites.rotate(time);
         floor(player.x,player.y,player.z);
         ui.tick(time,player,chase,ferry);

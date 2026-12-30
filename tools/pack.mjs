@@ -30,8 +30,17 @@ for(const file of readdirSync(path).sort()){
     const props=new Uint8Array(r.buffer,r.byteOffset+(verts+tri)*12,verts*bytes);
     if(target<1){
         const flags=['Permissive','Prune'];
-        const tolerance=tag==='gate'?.00081:tag==='ship'?.00065:type==='stem'?.029:.00125;
+        const tolerance=tag==='gate'?.00081:tag==='ship'?.00065:type==='stem'?.029:type==='sloop'?.008:.00125;
         [idx]=simplify.simplify(idx,xyz,3,3*Math.round(tri*target),tolerance,flags);
+    }
+    // Alternate index streams share all vertex data and materials. They are
+    // used for reflections, distant meshes and the lighter graphics presets.
+    const fraction=({arches:.26,foot:.23,gate:.25,ship:.22,keeper:.52,spire:.181,crown:.234,
+                    snow5:.282,isles:.54})[tag];
+    let simplified;
+    if(fraction){
+        const error=tag==='keeper'?.0023:tag==='snow5'?.0018:.0061;
+        [simplified]=simplify.simplify(idx,xyz,3,3*Math.round(idx.length/3*fraction),error,['Permissive','Prune']);
     }
     const [order,count]=encoder.reorderMesh(idx,true,true);
     const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
@@ -52,7 +61,17 @@ for(const file of readdirSync(path).sort()){
     const vb=encoder.encodeVertexBufferLevel(dst,count,stride,3,0);
     const ib=encoder.encodeIndexBuffer(new Uint8Array(idx.buffer,idx.byteOffset,idx.byteLength),idx.length,4);
     console.log(tag.padEnd(12),String(tri).padStart(8),'→',String(idx.length/3).padStart(8),String(count).padStart(8),'vertices',Math.round((ib.length+vb.length)/1024)+' KiB');
-    directory.push({tag,type,lo,span,stride,bytes,count,indices:idx.length,vb:add(vb),ib:add(ib)});
+    const item={tag,type,lo,span,stride,bytes,count,indices:idx.length,vb:add(vb),ib:add(ib)};
+    if(simplified){
+        for(let i=0;i<simplified.length;i++){
+            simplified[i]=order[simplified[i]];
+            if(simplified[i]>=count)throw Error('Invalid coarse mesh for '+tag);
+        }
+        const small=encoder.encodeIndexBuffer(new Uint8Array(simplified.buffer,simplified.byteOffset,simplified.byteLength),simplified.length,4);
+        item.lod={count:simplified.length,data:add(small)};
+        console.log('    ↳ low',simplified.length/3,Math.round(small.length/1024)+' KiB');
+    }
+    directory.push(item);
 }
 const json=Buffer.from(JSON.stringify(directory));
 const header=Buffer.alloc(4);

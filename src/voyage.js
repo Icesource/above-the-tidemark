@@ -87,3 +87,26 @@ export class Passage {
         cam.updateProjectionMatrix();cam.lookAt(origin);
     }
 }
+
+// Lighters at anchor. The mooring lines limit each craft to a different
+// arc so that their masts do not all roll in unison.
+export function flotilla(r,a,material){
+    const moorings=[
+        [-125,559, .41,.936],[-78,608,-1.23,.86],[-180,947,-.045,.824],[-80,1260,-.8,1.26],
+        [442,1606,.659,.92],[191,1811,2.01,.807],[-231,2259,.477,1.023],
+        [272,2370,2.891,1.16],[322,2358,2.559,.923],[-274,2373,.078,1.114]
+    ];
+    const fleet=moorings.map(([x,y,yaw,scale],i)=>{
+        const mesh=r.add(new T.Mesh(a['sloop'+(i%2)],material));
+        mesh.name='驳船 '+(i+1);
+        mesh.scale.setScalar(scale);
+        return {mesh,x,y,yaw};
+    });
+    return time=>{
+        for(const {mesh,x,y,yaw} of fleet){
+            const t=time*.049+x*.317;
+            mesh.position.set(x+4.*Math.cos(t),y+5.1*Math.sin(t),SEA+.037+.14*Math.sin(t*21.83));
+            mesh.rotation.set(.039*Math.sin(t*19.37),.026*Math.cos(t*22.67),yaw+.172*Math.sin(t),'ZYX');
+        }
+    };
+}

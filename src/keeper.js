@@ -71,6 +71,10 @@ export function keeper(r,a){
         void main(){
             int id=vType;
             vec3 p=vPos;
+            // Fade only at the hard camera stop, keeping the model and
+            // its shadow intact while passing close to a pillar.
+            float arm=distance(uPlayer+vec3(0.,0.,1.34),cameraPosition);
+            if(arm<1.53 && smoothstep(.78,1.53,arm)<dither()+.5)discard;
             vec3 view=normalize(cameraPosition-p);
             vec3 n=normalize(vNormal);
             if(dot(n,view)<0.)n=-n;

@@ -181,6 +181,26 @@ def hero():
     props.append(mp)
     write('keeper',np.vstack(xyz),np.vstack(idx),np.vstack(props),'keeper')
 
+def shoreline():
+    # Six of the fractured blocks used on the cliffs in the original .blend.
+    # These are instances at beach and footpath scale in the walking edition.
+    for i,(entry,model) in enumerate(get('rocks')):
+        if i>=6:break
+        v=model['v']
+        write('block'+str(i),v,model['f'],np.zeros((len(v),4),'u1'),'stone')
+
+    # Keep the pilot boats' rigging, discard the sculpted wake. The ripples
+    # are part of the lake shader. Reuse the ferry's material table.
+    for i,(entry,model) in enumerate(get('sloop')):
+        if i>1:break
+        v=model['v']
+        m=model['m']
+        keep=m!=3
+        dye=np.take([0,10,9,0,3,6,3,11,2],m[keep])
+        colors=np.tile([201,237,237],(len(v),1))
+        v,f,m,c=split(v,model['f'][keep],dye,colors)
+        write('sloop'+str(i),v,f,np.column_stack((m,c)),'sloop',.156)
+
 if __name__=='__main__':
-    for op in sys.argv[1:] or ['hero','buildings']:
+    for op in sys.argv[1:] or ['hero','buildings','shoreline']:
         globals()[op]()

@@ -199,6 +199,8 @@ export class Chase {
         this.opening=i===0?0:1;
         this.engaged=!!i;
         this.arm=20;
+        this.rise=0;
+        this.dip=0;
         this.smoothZ=this.player.position.z;
         this.update(0,{},true);
     }
@@ -227,7 +229,15 @@ export class Chase {
         const lift=smooth(1.59,.66,camera.aspect);
         camera.fov=mix(lens,53.42+lift*9.24+speed*3.1,home);
         camera.updateProjectionMatrix();
-        const yaw=this.yaw,pitch=this.pitch;
+        const yaw=this.yaw;
+        // Look a few metres down the trail when descending. Let a deliberate
+        // upward pan override the correction so the tower is always in reach.
+        const floor=this.world.floor(p.x,p.y);
+        const ahead=this.world.floor(p.x+Math.sin(yaw)*3,p.y+Math.cos(yaw)*3);
+        const downhill=clamp((floor-ahead-.22)/3)*smooth(.39,-.08,this.pitch);
+        const dip=(Math.abs(ahead-floor)<5 && floor<500)?Math.min(.307,downhill*.497):0;
+        this.dip=snap?dip:approach(this.dip,dip,5.46,dt);
+        const pitch=this.pitch-this.dip;
         const right=clamp(.39+speed*.16,.28,.654)*this.zoom/4.67*(1.-lift*.82);
         this.smoothZ=snap?p.z:approach(this.smoothZ,p.z,16.,dt);
         this.target.set(p.x+right*Math.cos(yaw),p.y-right*Math.sin(yaw),
@@ -235,6 +245,17 @@ export class Chase {
         const distance=this.zoom*(1.+.112*lift);
         this.eye.set(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch));
         this.eye.multiplyScalar(-distance).add(this.target);
+        // A rising bank behind the traveller used to compress the arm into
+        // the cape on descents. Lift the eye first. Keep stone walls solid.
+        let rise=0;
+        for(let i=1;i<=9;i++){
+            const t=i/9,x=mix(p.x,this.eye.x,t),y=mix(p.y,this.eye.y,t);
+            const floor=Math.max(this.world.floor(x,y),SEA);
+            rise=Math.max(rise,(floor+.58-mix(p.z+1.344,this.eye.z,t))/t);
+        }
+        rise=Math.min(rise,distance*.79);
+        this.rise=snap?rise:Math.max(rise,approach(this.rise,rise,7.86,dt));
+        this.eye.z+=this.rise;
         const openingPitch=.159+lift*.196;
         if(home<1){
             this.eye.lerp(new T.Vector3(-.171,.11,-.052),1-home);

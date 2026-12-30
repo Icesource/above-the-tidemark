@@ -38,7 +38,8 @@ export function renderer(canvas) {
         uShadow:vec(depth.depthTexture),uShadowStep:vec(1/2048),uShadeMatrix:vec(new T.Matrix4()),
         uReflection:vec(buffer.texture),uReflectMatrix:vec(new T.Matrix4())
     };
-    const passes=[];
+    const passes=[],detail=[];
+    let preset=2;
     const materials=new Set();
     function shader(vert,frag,uniforms={},options={}) {
         const mat=new T.ShaderMaterial({
@@ -50,6 +51,8 @@ export function renderer(canvas) {
         return mat;
     }
     function add(mesh, reflect=true, cast=false) {
+        const g=mesh.geometry;
+        if(g.userData.distant)detail.push({mesh,high:g,low:g.userData.distant});
         if(reflect)mesh.layers.enable(1);
         if(cast){
             mesh.layers.enable(2);
@@ -65,6 +68,22 @@ export function renderer(canvas) {
     const lastDir=new T.Vector3();
     const lastEye=new T.Vector3(0,0,-1e3);
     const forward=new T.Vector3();
+    function chooseMeshes(coarse){
+        for(const {mesh,low,high} of detail){
+            const name=high.name;
+            let reduce=coarse || preset===0;
+            if(!reduce){
+                if(name==='gate')reduce=Math.hypot(camera.position.x+7,camera.position.y-14)>[0,65,161][preset];
+                else if(name==='ship')reduce=mesh.position.distanceTo(camera.position)>[0,164,407][preset];
+                else if(name==='snow5')reduce=preset===1 || mesh.rotation.z!==0;
+                else if(preset===1 && name!=='keeper'){
+                    reduce=name==='arches'?Math.abs(camera.position.y-1510)>675:
+                        name==='isles'?camera.position.z>240:camera.position.y<1540;
+                }
+            }
+            mesh.geometry=reduce?low:high;
+        }
+    }
     function shadow() {
         const d=U.uSun.value;
         // Stabilise the shadow texel grid on the path.
@@ -103,6 +122,7 @@ export function renderer(canvas) {
         mirror.updateProjectionMatrix();mirror.updateMatrixWorld();
         U.uReflectMatrix.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
         U.uMirror.value=1;
+        chooseMeshes(true);
         renderer.setRenderTarget(buffer);
         renderer.render(scene,mirror);
         renderer.setRenderTarget(null);
@@ -115,6 +135,7 @@ export function renderer(canvas) {
         for(const image of [data.schist,data.cloud,data.snow,data.nursery])renderer.initTexture(image);
     }
     function size(w,h,ratio=1,quality=2) {
+        preset=quality;
         camera.aspect=w/h;
         camera.updateProjectionMatrix();
         width=Math.max(1,Math.round(w*ratio));
@@ -137,8 +158,10 @@ export function renderer(canvas) {
         U.uLate.value=twilight;
         U.uSun.value.copy(day).lerp(late,twilight).normalize();
         U.uPlayer.value.copy(player);
+        chooseMeshes(preset<2);
         if(passes.length)shadow();
         if(reflect)waterView();
+        chooseMeshes(false);
         renderer.render(scene,camera);
     }
     return {scene,camera,renderer,gl,U,add,shader,resources,size,draw,

@@ -7,7 +7,7 @@ const X=x=>558+x*1.943;
 const Y=y=>765-y*1.943;
 const pin=([x,y])=>y>2150?y>2330?[658,150]:[703,66]:[X(x),Y(y)];
 const stories=[
-    '铜盘上最深的那道刻痕，曾经是镜湖的岸。',
+    '铜盘上最深的那道刻痕，曾经是镜湖的岸。沿系红绸的路灯下行，便是渡口。',
     '日光穿过游针，指向三公里外那座悬在半空的潮仪。',
     '断拱间仍留有悬挂浮标的小环。走到尽头，能看见对岸的雪线。',
     '旧岸的水钟已经停摆。草甸上，晚风穿过钟腹。',
@@ -74,6 +74,12 @@ function ink(canvas,land){
         c.strokeStyle='#142f31b9';c.lineWidth=6.24*w;c.stroke();
         c.strokeStyle='#ead295ee';c.lineWidth=2.95*w;c.stroke();
     }
+    c.beginPath();
+    [places[0].xy,...paths[1][1].filter(([,y])=>y>12&&y<20),...paths[2][1]].forEach(([x,y],i)=>{
+        if(i)c.lineTo(X(x),Y(y));else c.moveTo(X(x),Y(y));
+    });
+    c.strokeStyle='#e7b27c';c.lineWidth=7.1;c.stroke();
+    c.strokeStyle='#ba4b30';c.lineWidth=3.8;c.stroke();
     c.beginPath();
     c.moveTo(X(26),Y(259));c.bezierCurveTo(608,226,682,220,658,150);
     c.quadraticCurveTo(644,84,703,66);
