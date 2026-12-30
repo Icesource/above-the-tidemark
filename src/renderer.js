@@ -31,7 +31,7 @@ export function renderer(canvas) {
     mirror.layers.set(1);
     sunView.layers.set(2);
     const U={
-        uTime:vec(0),uLate:vec(0),uMirror:vec(0),
+        uTime:vec(0),uLate:vec(0),uMirror:vec(0),uAbsent:vec(0),
         uSun:vec(day.clone()),uPlayer:vec(new T.Vector3()),
         uWake:vec(new T.Vector4(0,0,0,0)),
         uCloud:vec(null),uStone:vec(null),uPlants:vec(null),

@@ -75,6 +75,7 @@ export function ground(r,land){
     r.U.uLand={value:map};
     r.U.uCentre={value:origin};
     const mat=r.shader(groundVertex,shadows+/* glsl */`
+        uniform float uAbsent;
         varying vec3 vPos;
         varying vec3 vGrade;
         varying vec3 vNormal;
@@ -108,7 +109,7 @@ export function ground(r,land){
                 lichen.r*.036+soil.r*.0069+grit.r*.0018,turf);
             float ao=mix(.88,.631,turf)*vGrade.z;
             float contact=length((p-uPlayer)*vec3(1.,.876,1.));
-            ao*=.391+.609*smoothstep(.023,.843,contact);
+            ao*=mix(.391+.609*smoothstep(.023,.843,contact),1.,uAbsent);
             float sun=shade(p,n,hillside(p.xy)*(.87+.16*wide.r))*mix(.62,1.,vGrade.z);
             n=relief(p,n,h);
             vec3 col=lightSurface(b,n,p,.0,ao,sun);

@@ -1,4 +1,3 @@
-import * as T from 'three';
 import {renderer} from './renderer.js';
 import {archive} from './archive.js';
 import {sky,lake} from './sky.js';
@@ -9,7 +8,7 @@ import {ground} from './ground.js';
 import {keeper} from './keeper.js';
 import {Walkable,Traveller,Chase} from './walk.js';
 import {controls} from './controls.js';
-import {approach} from './common.js';
+import {approach,clamp} from './common.js';
 import {meadow} from './meadow.js';
 import {shadeField} from './daylight.js';
 import {forest} from './woods.js';
@@ -17,12 +16,23 @@ import {courts} from './courts.js';
 import {Passage} from './voyage.js';
 import {falls,vapour,motes} from './spray.js';
 import {migration} from './flocks.js';
+import {valleySound} from './sound.js';
+import {stage,ready,failure,hud} from './interface.js';
+
+const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const el=id=>document.getElementById(id);
+const canvas=el('canvas');
+
 async function start(){
-    const r=renderer(document.getElementById('canvas'));
-    const a=await archive(()=>{});
+    stage(.14,'展开行旅图');
+    await paint();
+    const r=renderer(canvas);
+    const a=await archive(v=>stage(v,'正在载入群山'));
     r.resources(a);
     sky(r);lake(r);range(r,a);
     const buildings=monuments(r,a);
+    stage(.61,'铺设旧岸山径');
+    await paint();
     const land=generate();
     const field=shadeField(r,land),floor=ground(r,land);
     const world=new Walkable(land),actor=new Traveller(world),player=actor.position;
@@ -34,58 +44,212 @@ async function start(){
     field.finish();
     migration(r);
     falls(r);vapour(r);motes(r);
+    const sound=valleySound();
     let time=0,dusk=0,evening=false,free=false;
+    let photo=false,figure=true,snapshot=false,transitioning=false;
+    const touch=matchMedia('(pointer:coarse)').matches;
+    let q=touch?1:2,level='auto',measure=0,frames=0;
+    let rescale=true;
+    const ui=hud(land,dispatch,i=>travel(i));
+    const input=controls(canvas,chase,dispatch);
+
     function warp(i){
-        actor.warp(i);chase.warp(i);ferry.prepare(i);free=false;r.invalidate();
+        actor.warp(i);
+        chase.warp(i);
+        ferry.prepare(i);
+        free=false;
+        r.invalidate();
+        ui.restore(i);
     }
-    const input=controls(document.getElementById('canvas'),chase,name=>{
-        if(name==='centre')chase.centre();
-        if(name==='light')evening=!evening;
-        if(name==='gate')warp(0);
-        if(name==='use'){
-            if(ferry.riding)warp(ferry.port?6:7);
-            else if(player.z>800)warp(7);
-            else if(player.y>2382)warp(8);
-            else ferry.start();
+    function curtain(change){
+        if(transitioning)return;
+        transitioning=true;
+        input.clear();
+        el('fade').classList.add('on');
+        setTimeout(()=>{
+            change();
+            input.clear();
+            el('fade').classList.remove('on');
+            transitioning=false;
+        },364);
+    }
+    function travel(i){
+        ui.dismiss();
+        if(photo)dispatch('photo');
+        curtain(()=>warp(i));
+    }
+    function interact(){
+        if(photo || transitioning)return;
+        if(ferry.riding)travel(ferry.port?6:7);
+        else if(player.z>800)travel(7);
+        else if(player.y>2382)travel(8);
+        else if(ferry.nearest()>=0)curtain(()=>ferry.start());
+        else if(ui.action()==='拨动日晷')dispatch('light');
+    }
+    async function dispatch(name,param){
+        if(name==='escape'){
+            if(ui.isOpen())name='close';
+            else if(document.body.classList.contains('quiet'))name='hide';
+            else if(photo)name='photo';
+            else name='help';
         }
-    });
-    function resize(){r.size(innerWidth,innerHeight);}
-    resize();
-    window.onresize=resize;
-    function view(x=-.171,y=.11,z=-.052,yaw=.01588,pitch=.159,fov=2*Math.atan(.69364/r.camera.aspect)*180/Math.PI,late=0){
-        free=true;
-        r.camera.position.set(x,y,z);
-        r.camera.fov=fov;
-        r.camera.updateProjectionMatrix();
-        r.camera.lookAt(x+Math.sin(yaw),y+Math.cos(yaw),z+Math.tan(pitch));
-        dusk=late;evening=late;r.invalidate();
+        switch(name){
+            case 'close':input.clear();ui.dismiss();break;
+            case 'map':case 'help':
+                input.clear();
+                ui.panel(name,player,chase.yaw,level);
+                break;
+            case 'centre':
+                ui.dismiss();
+                if(ferry.riding){chase.yaw=0;chase.pitch=0;chase.zoom=4.67;}
+                else chase.centre();
+                break;
+            case 'light':
+                evening=!evening;
+                ui.brighten(evening);
+                break;
+            case 'gate':travel(0);break;
+            case 'use':interact();break;
+            case 'run':
+                el('dash').setAttribute('aria-pressed',String(param));
+                ui.notify(param?'奔跑':'漫步',960);
+                break;
+            case 'audio':
+                try{
+                    const active=await sound.toggle();
+                    ui.audio(active);
+                    ui.notify(active?'环境声已开启':'已静音');
+                } catch {ui.notify('浏览器暂未允许播放声音');}
+                break;
+            case 'photo':
+                photo=!photo;figure=true;
+                document.body.classList.remove('quiet');
+                ui.photo(photo);
+                ui.button('figure').setAttribute('aria-pressed','true');
+                break;
+            case 'figure':
+                figure=!figure;
+                ui.button('figure').setAttribute('aria-pressed',String(figure));
+                break;
+            case 'shot':snapshot=true;break;
+            case 'hide':ui.quiet();break;
+            case 'full':
+                try{
+                    if(document.fullscreenElement)await document.exitFullscreen();
+                    else await document.documentElement.requestFullscreen();
+                }catch{ui.notify('此浏览器未允许全屏');}
+                ui.dismiss();break;
+            case 'quality':
+                level=param;
+                q=level==='auto'?(touch?1:2):Number(level);
+                rescale=true;
+                break;
+        }
     }
+
+    function resize(){
+        const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);
+        const area=[850000,1590000,level==='auto'?2850000:4860000][q];
+        const dpr=Math.min(devicePixelRatio,q===0?.85:q===1?1.26:2.05,Math.sqrt(area/(w*h)));
+        document.body.classList.toggle('landscape',w>h);
+        r.size(w,h,dpr,q);
+        measure=frames=0;rescale=false;
+    }
+    function adapt(delta) {
+        if(level!=='auto' || time<1.6 || photo || transitioning || delta>.35)return;
+        measure+=delta;frames++;
+        if(measure>=2.65){
+            if(q>0 && frames/measure<(q===2?38:26)){
+                q--;rescale=true;
+            }
+            measure=frames=0;
+        }
+    }
+    function saveShot(){
+        const title=el('landmark').textContent;
+        canvas.toBlob(blob=>{
+            if(!blob){ui.notify('未能保存画面');return;}
+            const a=document.createElement('a');
+            a.download='潮痕之上 · '+title+' '+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.png';
+            const url=URL.createObjectURL(blob);
+            a.href=url;
+            document.body.append(a);
+            a.click();a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),20000);
+            ui.notify('已生成 PNG 画面');
+        },'image/png');
+    }
+    addEventListener('resize',()=>{rescale=true;});
+    document.addEventListener('visibilitychange',()=>{
+        sound.freeze(document.hidden);tick=performance.now();measure=frames=0;
+    });
+    let lost=false;
+    canvas.addEventListener('webglcontextlost',event=>{
+        event.preventDefault();lost=true;failure(Error('图形设备暂时中断，正在等待浏览器恢复。'));
+    });
+    canvas.addEventListener('webglcontextrestored',()=>{
+        r.invalidate();rescale=true;lost=false;ready();
+    });
     let tick=performance.now(),frame=0;
     function loop(now){
-        const dt=Math.min(.1,(now-tick)/1000);time+=dt;
+        requestAnimationFrame(loop);
+        const delta=Math.max(0,(now-tick)/1000);
         tick=now;
+        if(document.hidden||lost)return;
+        const paused=ui.isOpen();
+        if(paused&&!rescale&&!snapshot)return;
+        if(rescale)resize();
+        const dt=paused?0:Math.min(.098,delta);
+        time+=dt;
         const intent=input.poll(dt);
-        if(ferry.advance(dt))warp(ferry.port?6:7);
-        if(!free && !ferry.riding){
-            actor.move(intent,chase.yaw,dt);
+        if(ferry.advance(dt)&&!transitioning)travel(ferry.port?6:7);
+        if(!free && !ferry.riding && !paused){
+            actor.move(transitioning?{x:0,y:0}:intent,chase.yaw,dt);
             chase.update(dt,intent);
         }
         dusk=approach(dusk,Number(evening),2.59,dt);
         ferry.pose(time);
-        if(!actor.pause)hero.update(time,dt,actor,ferry.riding?ferry.deck:world.floor);
-        flora(player,r.camera.position);woods(player);
+        hero.mesh.visible=figure;
+        r.U.uAbsent.value=figure?0:1;
+        if(!actor.pause){
+            const step=hero.update(time,dt,actor,ferry.riding?ferry.deck:world.floor);
+            sound.update(time,actor,step,ferry.riding);
+        }
+        flora(player,r.camera.position,q);woods(player,q);
         sites.rotate(time);
-        floor(player.x,player.y,player.z);r.draw(player,time,dusk);
+        floor(player.x,player.y,player.z);
+        ui.tick(time,player,chase,ferry);
+        if(snapshot){
+            const target=touch?1920:3200;
+            r.size(innerWidth,innerHeight,target/Math.max(innerWidth,innerHeight),2);
+        }
+        r.draw(player,time,dusk);
+        if(snapshot){saveShot();snapshot=false;rescale=true;}
         frame++;
-        requestAnimationFrame(loop);
+        adapt(delta);
     }
-    loop(tick);
-    function stand(i,yaw,pitch=-.12,late=0){
-        const [x,y]=places[i].xy;
-        const z=land.sample(x,y);
-        player.set(x,y,z);
-        view(x,y,z+1.67,yaw??places[i].yaw,pitch,58,late);
+    stage(.86,'点亮悬潮仪');
+    await paint();
+    tick=performance.now();loop(tick);
+    await paint();ready();
+
+    if(__DIAGNOSTICS__){
+        function view(x=-.171,y=.11,z=-.052,yaw=.01588,pitch=.159,fov=2*Math.atan(.69364/r.camera.aspect)*180/Math.PI,late=0){
+            free=true;
+            r.camera.position.set(x,y,z);
+            r.camera.fov=fov;
+            r.camera.updateProjectionMatrix();
+            r.camera.lookAt(x+Math.sin(yaw),y+Math.cos(yaw),z+Math.tan(pitch));
+            dusk=late;evening=late;r.invalidate();
+        }
+        function stand(i,yaw,pitch=-.12,late=0){
+            const [x,y]=places[i].xy;
+            const z=world.floor(x,y);
+            player.set(x,y,z);
+            view(x,y,z+1.67,yaw??places[i].yaw,pitch,58,late);
+        }
+        globalThis.valley={r,a,player,view,land,stand,actor,hero,buildings,world,warp,chase,ferry,dispatch,
+            frame:()=>frame,quality:()=>q};
     }
-    if(__DIAGNOSTICS__)globalThis.valley={r,a,player,view,land,stand,actor,hero,buildings,world,warp,chase,ferry,frame:()=>frame};
 }
-start().catch(e=>{console.error(e);document.body.append(e.message)});
+start().catch(e=>{console.error(e);failure(e)});

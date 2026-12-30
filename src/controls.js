@@ -34,6 +34,7 @@ export function controls(canvas,camera,dispatch) {
     document.addEventListener('visibilitychange',clear);
     window.addEventListener('keydown',e=>{
         if(e.metaKey||e.altKey||e.ctrlKey)return;
+        if(document.querySelector('dialog[open]') && !['Escape','KeyM','KeyK'].includes(e.code))return;
         if(e.code==='Space' && e.target.tagName==='BUTTON' && e.target.matches(':focus-visible'))return;
         if(!moves.has(e.code) && !actions[e.code])return;
         e.preventDefault();
@@ -89,6 +90,7 @@ export function controls(canvas,camera,dispatch) {
         thumb.style.transform='translate('+joyX*radius+'px,'+-joyY*radius+'px)';
     }
     if(touch && base) {
+        document.querySelector('[data-action="run"]').addEventListener('click',()=>handleAction('run'));
         if(matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints>0)document.body.classList.add('touch');
         base.addEventListener('pointerdown',e=>{
             e.preventDefault();
