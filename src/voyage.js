@@ -1,0 +1,89 @@
+import * as T from 'three';
+import {clamp,smooth,mix,SEA,TAU} from './common.js';
+
+export const channel=[
+    [26,274.3],[42,274.6],[61,285],[63,322],[31,374],[5,442],[8,548],[35,622],
+    [73,733],[113,911],[139,1061],[177,1197],[213,1344],[203,1430],
+    [185,1490],[154,1527],[103,1582],[73,1640],[64,1759],[26,1846],
+    [12,1928],[18,2007],[54,2096],[82,2179],[101,2287],[106,2321],[91,2346],[73,2347.4]
+];
+export function fairway(){
+    const curve=new T.CatmullRomCurve3(channel.map(([x,y])=>new T.Vector3(x,y,SEA)),false,'centripetal');
+    curve.arcLengthDivisions=1536;
+    return curve;
+}
+const bow=new T.Vector3(6.177,-1.014,2.463);
+const origin=new T.Vector3(),eye=new T.Vector3();
+export class Passage {
+    constructor(r,buildings,actor,chase){
+        this.ship=buildings.ship;
+        this.actor=actor;this.chase=chase;this.r=r;
+        this.curve=fairway();
+        this.riding=false;
+        this.elapsed=0;this.length=51;
+        this.port=0;
+        this.deck=()=>this.actor.position.z-.01;
+    }
+    nearest(){
+        const {x,y}=this.actor.position;
+        if(Math.abs(x-26)<=7 && y>=245 && y<273)return 0;
+        if(Math.abs(x-73)<8 && y>2349 && y<2382)return 1;
+        return -1;
+    }
+    prepare(i){
+        this.riding=false;
+        this.port=i>=7?1:0;
+        this.elapsed=0;
+    }
+    start(){
+        const dock=this.nearest();
+        if(dock<0)return false;
+        this.port=dock;
+        this.riding=true;
+        this.elapsed=0;
+        this.actor.speed=0;
+        this.actor.velocity.set(0,0);
+        this.actor.lift=0;this.actor.turn=0;
+        this.chase.yaw=0;this.chase.pitch=.0;this.chase.zoom=4.67;
+        this.r.invalidate();
+        return true;
+    }
+    advance(dt){
+        if(!this.riding)return false;
+        this.elapsed+=dt;
+        return this.elapsed>=this.length;
+    }
+    pose(t) {
+        const {riding,actor,ship,port}=this;
+        const s=riding?clamp(this.elapsed/this.length):0;
+        const f=.5-.5*Math.cos(Math.PI*s);
+        const u=port?1-f:f;
+        const point=this.curve.getPointAt(u);
+        const d=this.curve.getTangentAt(u);
+        const angle=Math.atan2(d.y,d.x)+(port&&riding?Math.PI:0);
+        const speed=riding?Math.sin(s*Math.PI):0;
+        ship.rotation.set(.017*Math.sin(t*1.228),.009*Math.sin(t*1.367+.17),angle,'ZYX');
+        ship.position.copy(point);
+        ship.position.z+=.083*Math.sin(t*1.451)+.03;
+        this.r.U.uWake.value.set(point.x,point.y,angle,speed);
+        if(!riding)return;
+        actor.position.copy(bow).applyQuaternion(ship.quaternion).add(ship.position);
+        actor.yaw=Math.PI*.5-angle;
+        const chase=this.chase;
+        const cam=this.r.camera;
+        // An uninterrupted tracking shot. The horizon stays level as the
+        // bow yaws. The traveller can orbit and zoom throughout the passage.
+        const meander=.53*Math.sin(TAU*(1.672*f-.25))+.201+.497*Math.exp(-((f-.515)**2)*51.);
+        const forward=port?Math.PI:0;
+        const yaw=forward+chase.yaw+meander;
+        const pitch=clamp(.034+.067*Math.cos(f*TAU*1.57)-chase.pitch,-.125,.975);
+        const distance=(39.57+Math.sin(f*TAU*2.7)*5.24)*chase.zoom/4.67;
+        origin.copy(point);origin.z+=10.32+2.06*Math.sin(s*TAU);
+        eye.set(-distance*Math.sin(yaw)*Math.cos(pitch),-distance*Math.cos(yaw)*Math.cos(pitch),
+            distance*Math.sin(pitch));
+        cam.position.copy(origin).add(eye);
+        cam.position.z=Math.max(SEA+1.78,cam.position.z);
+        cam.fov=50+19*smooth(1.43,.694,cam.aspect);
+        cam.updateProjectionMatrix();cam.lookAt(origin);
+    }
+}
