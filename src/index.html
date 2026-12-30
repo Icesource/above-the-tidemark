@@ -59,6 +59,7 @@
         <span><kbd>Shift</kbd> 奔跑</span>
         <span>拖动环视</span>
         <span><kbd>M</kbd> 行旅图</span>
+        <button data-action="guide"><kbd>G</kbd> 循灯下山</button>
     </div>
     <div id="touch">
         <div id="stick" role="application" aria-label="拖动摇杆行走"><div id="thumb"></div></div>
@@ -75,6 +76,9 @@
     </button>
     <div id="notify" role="status" aria-live="polite"></div>
     <button id="stream" disabled hidden></button>
+    <button id="pilot" data-action="guide" title="结束循灯，恢复手动行走" hidden>
+        <svg><use href="#i-walk"/></svg> <span></span><svg><use href="#i-close"/></svg>
+    </button>
     <div id="cameraBar">
         <button data-action="figure" aria-label="显示或隐藏人物"><svg><use href="#i-walk"/></svg> <span>人物</span></button>
         <button data-action="shot" class="shutter"><svg><use href="#i-camera"/></svg> 保存画面</button>
@@ -84,6 +88,7 @@
 <dialog id="atlas" aria-labelledby="mapHeading">
     <header>
         <div><small>CHART OF THE OLD SHORE</small><h2 id="mapHeading">行旅图</h2></div>
+        <button id="trace" data-action="trace">循灯下山</button>
         <button data-action="close" class="close" aria-label="关闭行旅图"><svg><use href="#i-close"/></svg></button>
     </header>
     <div class="atlasBody">
@@ -116,8 +121,10 @@
             <section><span>返回山门</span><kbd>1</kbd></section>
             <section><span>取景</span><kbd>P</kbd>　保存 <kbd>J</kbd></section>
             <section><span>隐藏界面</span><kbd>H</kbd></section>
+            <section><span>循灯下山</span><kbd>G</kbd>　移动即可中止</section>
+            <section><span>操作说明</span><kbd>K</kbd> / <kbd>Esc</kbd></section>
         </div>
-        <div id="fingerGuide">拖动左侧摇杆漫步，点右侧奔跑键切换速度。滑动空白处环视，双指捏合缩放，靠近渡口后轻触登船提示。</div>
+        <div id="fingerGuide">左侧摇杆漫步，右侧奔跑键切换速度。滑动空白处环视，双指捏合缩放。也可以从行旅图选择「循灯下山」，拖动摇杆就能接回控制。到渡口后轻触登船提示。</div>
         <div class="quality">
             <span>画质</span>
             <div role="group" aria-label="画质">

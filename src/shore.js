@@ -59,6 +59,31 @@ export function outcrop(world,field) {
     }
     for(const [x,y,s] of [[-5.8,24.7,.76],[7.34,25.,1.074],[11.3,18.42,.84],[13,233,.729],
         [42,244,1.276],[-7,221,1.72],[-8.23,109.8,1.8],[-32,57,1.8],[-53.8,49,1.5]])spur(x,y,s);
+    // The west gallery rests on a cut bank. Run tilted beds continuously
+    // around its lip, and let fragments thin out towards the lower woods.
+    for(let course=0;course<4;course++){
+        for(let y=44+R(0,5);y<87;y+=R(1.13,3.83)){
+            const x=-58+2.35*course-.013*(y-62)**2+R(-1.3,1.23);
+            const z=land.sample(x,y);
+            const g=land.gradient(x,y,2.);
+            if(Math.hypot(...g)<.76 || land.road(x,y)<5)continue;
+            const angle=Math.atan2(g[0],-g[1])+R(-.26,.26);
+            const height=R(2.214,4.62)+course*.492;
+            const rad=R(1.248,2.351);
+            const top=Math.min(-3.64,z+height*R(.31,.91));
+            const lean=R(.13,.41),tone=R(.41,.886);
+            for(let j=0;j<6;j++){
+                const s=j===0?rad:rad*R(.21,.91);
+                const h=j===0?height:height*R(.22,1.13);
+                const a=x+(j?R(-.61,1.861):0),b=y+(j?R(-2.54,2.54):0);
+                const cap=Math.min(top,land.sample(a,b)+h*.683)+R(-.589,.126);
+                blocks.push({id:Math.floor(R(0,6)),x:a,y:b,z:cap-h,yaw:angle+R(-.34,.34),
+                    s,w:s*R(.58,1.11),h,tone:tone*R(.66,1.32),slant:lean});
+            }
+            world.disk(x,y,rad,top);
+            field.stamp(x,y,rad*1.74,top,.84,.82);
+        }
+    }
     return blocks;
 }
 
@@ -132,16 +157,20 @@ const fragment=shadows+/* glsl */`
     varying vec3 vPos,vWeather;
     void main(){
         vec3 p=vPos,n=faceNormal(p);
-        vec3 crust=mineral(p*vec3(.692,.729,1.417),n);
-        vec3 grit=mineral(p*vec3(3.2,3.8,4.6),n);
+        vec3 seam=mineral(p*vec3(.161,.239,.149),n);
+        vec3 warp=p+.29*seam;
+        warp.xy=rotate2(.379)*warp.xy;
+        vec3 crust=mineral(warp*vec3(.579,.671,1.119),n);
+        vec3 grit=mineral(p*vec3(3.2,3.8,4.6)+.371*crust,n);
         vec3 schist=mix(vec3(.045,.044,.036),vec3(.326,.292,.219),sat(.628*crust.r+.891*crust.g+.64*grit.b-.584));
         float ao=.384+.48*sat(vWeather.y);
         #ifdef SHINGLE
             schist=mix(schist,vec3(.176,.112,.063),.473);
             ao+=.13;
         #else
-            float patina=smoothstep(.639,.895,.71*crust.g+grit.r*.41+n.z*.21)*smoothstep(SEA+.71,SEA+2.,p.z);
+            float patina=smoothstep(.693,.921,.41*seam.r+.41*crust.g+grit.r*.43+n.z*.254)*smoothstep(SEA+.71,SEA+2.,p.z);
             schist=mix(schist,vec3(.089,.112,.021),patina*.911);
+            schist*=.49+seam.g*.83+.24*crust.r;
             float vein=abs(sin((p.z+.27*p.x+.19*p.y+crust.r*.198+.039*grit.r)*7.19));
             schist+=vec3(.139,.123,.116)*(1.-smoothstep(.0,.139,vein))*smoothstep(.49,.733,crust.b);
             schist*=.61+.39*smoothstep(SEA,SEA+.48,p.z);

@@ -1,16 +1,29 @@
 import {TAU,clamp,smooth,mix,random,noise,SEA} from './common.js';
-import {places,paths} from './land.js';
-import {Walkable} from './walk.js';
+import {places,paths,descent} from './land.js';
 
 const side=1152;
 const X=x=>558+x*1.943;
 const Y=y=>765-y*1.943;
 const pin=([x,y])=>y>2150?y>2330?[658,150]:[703,66]:[X(x),Y(y)];
+const passage=[pin(places[6].xy),[608,226],[682,220],pin(places[7].xy)];
+// The open lake is compressed on the chart. Follow the same inked curve
+// in both directions instead of projecting metres off the top of the map.
+export function atSea(ferry){
+    const t=ferry.port?1-ferry.fraction:ferry.fraction;
+    const u=1-t,d=ferry.port?-1:1;
+    const point=[],v=[];
+    for(let i=0;i<2;i++){
+        const [a,b,c,e]=passage.map(p=>p[i]);
+        point.push(a*u*u*u+3*b*t*u*u+3*c*t*t*u+e*t*t*t);
+        v.push(d*((b-a)*u*u+2*(c-b)*u*t+(e-c)*t*t));
+    }
+    return {point,yaw:Math.atan2(v[0],-v[1])};
+}
 const stories=[
     '铜盘上最深的那道刻痕，曾经是镜湖的岸。沿系红绸的路灯下行，便是渡口。',
     '日光穿过游针，指向三公里外那座悬在半空的潮仪。',
     '断拱间仍留有悬挂浮标的小环。走到尽头，能看见对岸的雪线。',
-    '旧岸的水钟已经停摆。草甸上，晚风穿过钟腹。',
+    '旧岸的水钟已经停摆。开启环境声，敲一下铜钟，林中的白鸟便会飞起来。',
     '冷杉间的小路通向渡口。顺着下坡的方向走，留意林间的白帆。',
     '石灯的火留给夜航的人。往西绕过山脊，就能走到镜湖。',
     '从木栈桥登上归帆号，穿过断渡槽，去看塔下的白石潮坛。',
@@ -75,13 +88,13 @@ function ink(canvas,land){
         c.strokeStyle='#ead295ee';c.lineWidth=2.95*w;c.stroke();
     }
     c.beginPath();
-    [places[0].xy,...paths[1][1].filter(([,y])=>y>12&&y<20),...paths[2][1]].forEach(([x,y],i)=>{
+    descent.forEach(([x,y],i)=>{
         if(i)c.lineTo(X(x),Y(y));else c.moveTo(X(x),Y(y));
     });
     c.strokeStyle='#e7b27c';c.lineWidth=7.1;c.stroke();
     c.strokeStyle='#ba4b30';c.lineWidth=3.8;c.stroke();
     c.beginPath();
-    c.moveTo(X(26),Y(259));c.bezierCurveTo(608,226,682,220,658,150);
+    c.moveTo(...passage[0]);c.bezierCurveTo(...passage[1],...passage[2],...passage[3]);
     c.quadraticCurveTo(644,84,703,66);
     c.strokeStyle='#FAE3AE';c.lineWidth=2.86;c.setLineDash([6,10]);c.stroke();c.setLineDash([]);
     for(let i=0;i<2;i++){
@@ -152,17 +165,22 @@ export function chart(land,warp) {
             b.classList.toggle('chosen',i===j);
         });
     }
-    return function draw(player,yaw,current){
+    return function draw(player,yaw,current,ferry){
         if(!ready){ink(canvas,land);ready=true;}
         const {x,y,z}=player;
-        const point=y>2320?pin(places[7].xy):z>800?pin(places[8].xy):y>275?[638,196]:[X(x),Y(y)];
-        pos(marker,...point);
-        marker.style.transform='translate(-50%,-50%) rotate('+yaw+'rad)';
+        const ship=ferry.riding?atSea(ferry):null;
+        const point=z>800?pin(places[8].xy):y>2320?pin(places[7].xy):[X(x),Y(y)];
+        pos(marker,...(ship?.point??point));
+        marker.style.transform='translate(-50%,-50%) rotate('+(ship?.yaw??yaw)+'rad)';
         buttons.forEach(([btn],i)=>{
             const [a,b]=places[i].xy;
             const d=Math.hypot(x-a,y-b);
-            btn.lastElementChild.textContent=current===i&&d<21?'当前':i===8&&z<800?'浮塔':i===7&&y<2320?'湖心':d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
+            btn.lastElementChild.textContent=!ship&&current===i&&d<21?'当前':i===8&&z<800?'浮塔':i===7&&y<2320?'湖心':d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
         });
-        highlight(current);
+        if(ship){
+            const dest=ferry.port?6:7;
+            highlight(dest);
+            hint.textContent='归帆号正驶向'+places[dest].name+'，约 '+Math.max(1,Math.ceil(ferry.length-ferry.elapsed))+' 秒后靠岸。收起行旅图即可继续航行。';
+        }else highlight(current);
     };
 }

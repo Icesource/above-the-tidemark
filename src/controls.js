@@ -2,7 +2,7 @@ import {clamp} from './common.js';
 
 const actions={
     KeyM:'map',KeyP:'photo',KeyT:'light',KeyH:'hide',KeyR:'centre',KeyF:'use',
-    Escape:'escape',Digit1:'gate',KeyV:'audio',KeyC:'run',KeyK:'help',KeyJ:'shot'
+    Escape:'escape',Digit1:'gate',KeyV:'audio',KeyC:'run',KeyK:'help',KeyJ:'shot',KeyG:'guide'
 };
 const moves=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
     'KeyQ','KeyE','ShiftLeft','ShiftRight','Space']);

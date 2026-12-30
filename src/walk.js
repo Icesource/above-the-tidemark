@@ -188,6 +188,7 @@ export class Chase {
         this.world=player.world;
         this.target=new T.Vector3();
         this.eye=new T.Vector3();
+        this.pan=0;
         this.focus=new T.Vector3();
         this.warp(0);
     }
@@ -205,6 +206,7 @@ export class Chase {
         this.update(0,{},true);
     }
     orbit(dx,dy){
+        this.pan++;
         this.engaged=true;
         this.yaw=wrap(this.yaw+dx);
         this.pitch=clamp(this.pitch+dy,-1.048,1.236);

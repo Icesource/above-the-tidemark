@@ -92,7 +92,7 @@ async function unpack(compressed) {
     return bundle;
 }
 
-const disk=()=>location.protocol==='file:';
+const disk=()=>location.protocol==='file:' || globalThis.TIDEMARK_EMBEDDED===true;
 
 // File URLs use local script tags. All network payloads are read as plain
 // data, validated for completeness and streamed without evaluating scripts.
@@ -100,7 +100,10 @@ async function load([id,length,version],update){
     const src='./assets/'+id+'.js';
     const name='TIDEMARK_'+id;
     let encoded;
-    if(disk()){
+    if(globalThis.TIDEMARK_EMBEDDED===true){
+        encoded=globalThis[name];
+        delete globalThis[name];
+    }else if(disk()){
         const tag=document.createElement('script');
         tag.src=src;
         try{

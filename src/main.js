@@ -8,14 +8,15 @@ import {ground} from './ground.js';
 import {keeper} from './keeper.js';
 import {Walkable,Traveller,Chase} from './walk.js';
 import {controls} from './controls.js';
-import {approach,clamp} from './common.js';
+import {Guide} from './guide.js';
+import {approach} from './common.js';
 import {meadow} from './meadow.js';
 import {shadeField} from './daylight.js';
 import {forest} from './woods.js';
 import {shore} from './shore.js';
 import {lights} from './waymarks.js';
 import {courts} from './courts.js';
-import {Passage,flotilla} from './voyage.js';
+import {Passage,flotilla,interaction} from './voyage.js';
 import {falls,vapour,motes} from './spray.js';
 import {migration} from './flocks.js';
 import {valleySound} from './sound.js';
@@ -39,6 +40,7 @@ async function start(){
     const field=shadeField(r,land),floor=ground(r,land);
     const world=new Walkable(land),actor=new Traveller(world),player=actor.position;
     const hero=keeper(r,a),chase=new Chase(r.camera,actor);
+    const guide=new Guide(actor,chase);
     const flora=meadow(r,a);
     const woods=forest(r,world,field);
     const sites=courts(r,buildings.gate,world,field);
@@ -47,7 +49,7 @@ async function start(){
     const ferry=new Passage(r,buildings,actor,chase);
     const pilots=flotilla(r,a,buildings.vessel);
     field.finish();
-    migration(r);
+    const startle=migration(r);
     falls(r);vapour(r);motes(r);
     const sound=valleySound();
     let time=0,dusk=0,evening=false,free=false;
@@ -59,6 +61,7 @@ async function start(){
     const input=controls(canvas,chase,dispatch);
 
     function warp(i){
+        guide.stop();
         actor.warp(i);
         chase.warp(i);
         ferry.prepare(i);
@@ -85,11 +88,23 @@ async function start(){
     }
     function interact(){
         if(photo || transitioning)return;
-        if(ferry.riding)travel(ferry.port?6:7);
-        else if(player.z>800)travel(7);
-        else if(player.y>2382)travel(8);
-        else if(ferry.nearest()>=0)curtain(()=>ferry.start());
-        else if(ui.action()==='拨动日晷')dispatch('light');
+        const job=interaction(player,ferry);
+        switch(job){
+            case 'land':travel(ferry.port?6:7);break;
+            case 'descend':travel(7);break;
+            case 'ascend':travel(8);break;
+            case 'embark':case 'return':
+                // Reserve the berth before decelerating under the fade.
+                guide.stop();curtain(()=>ferry.start(job==='return'?1:0));
+                break;
+            case 'sundial':dispatch('light');break;
+            case 'bell':
+                if(sites.ring(time)){
+                    startle(time);
+                    if(!sound.bell())ui.notify('开启环境声后可以听见钟声');
+                }
+                break;
+        }
     }
     async function dispatch(name,param){
         if(name==='escape'){
@@ -102,7 +117,18 @@ async function start(){
             case 'close':input.clear();ui.dismiss();break;
             case 'map':case 'help':
                 input.clear();
-                ui.panel(name,player,chase.yaw,level);
+                ui.panel(name,player,chase.yaw,level,ferry);
+                el('trace').textContent=guide.active?'结束循灯':guide.near()?'循灯下山':'从山门循灯下山';
+                break;
+            case 'guide':case 'trace':
+                if(transitioning)return;
+                ui.dismiss();
+                if(guide.active){guide.stop();break;}
+                if(photo)dispatch('photo');
+                if(!guide.begin()){
+                    if(name==='trace')curtain(()=>{warp(0);guide.begin();});
+                    else ui.notify('靠近红绸路灯或打开行旅图，即可循灯下山',2970);
+                }
                 break;
             case 'centre':
                 ui.dismiss();
@@ -206,7 +232,7 @@ async function start(){
         if(rescale)resize();
         const dt=paused?0:Math.min(.098,delta);
         time+=dt;
-        const intent=input.poll(dt);
+        const intent=guide.drive(dt,input.poll(dt));
         if(ferry.advance(dt)&&!transitioning)travel(ferry.port?6:7);
         if(!free && !ferry.riding && !paused){
             actor.move(transitioning?{x:0,y:0}:intent,chase.yaw,dt);
@@ -225,7 +251,7 @@ async function start(){
         stone(player,q);
         sites.rotate(time);
         floor(player.x,player.y,player.z);
-        ui.tick(time,player,chase,ferry);
+        ui.tick(time,player,chase,ferry,guide);
         if(snapshot){
             const target=touch?1920:3200;
             r.size(innerWidth,innerHeight,target/Math.max(innerWidth,innerHeight),2);

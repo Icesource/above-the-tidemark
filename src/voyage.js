@@ -1,5 +1,21 @@
 import * as T from 'three';
 import {clamp,smooth,mix,SEA,TAU} from './common.js';
+import {PLINTHS} from './land.js';
+
+// Evaluate the same rule for the prompt and the action, including at the
+// exact seam where the landing becomes the white court.
+export function interaction(p,ferry){
+    if(ferry.riding)return 'land';
+    const port=ferry.nearest();
+    if(port===0)return 'embark';
+    if(port===1)return 'return';
+    if(p.z>800)return 'descend';
+    if(p.y>=2382)return 'ascend';
+    const near=([x,y],radius)=>Math.hypot(p.x-x,p.y-y)<radius;
+    if(near(PLINTHS[1],9.26))return 'bell';
+    if(near(PLINTHS[0],8.71))return 'sundial';
+    return '';
+}
 
 export const channel=[
     [26,274.3],[42,274.6],[61,285],[63,322],[31,374],[5,442],[8,548],[35,622],
@@ -35,15 +51,15 @@ export class Passage {
         this.port=i>=7?1:0;
         this.elapsed=0;
     }
-    start(){
-        const dock=this.nearest();
-        if(dock<0)return false;
+    start(dock=this.nearest()){
+        if(dock<0 || this.riding)return false;
         this.port=dock;
         this.riding=true;
         this.elapsed=0;
         this.actor.speed=0;
         this.actor.velocity.set(0,0);
         this.actor.lift=0;this.actor.turn=0;
+        this.actor.jumping=false;this.actor.air=0;this.actor.slope=0;
         this.chase.yaw=0;this.chase.pitch=.0;this.chase.zoom=4.67;
         this.r.invalidate();
         return true;
@@ -53,11 +69,14 @@ export class Passage {
         this.elapsed+=dt;
         return this.elapsed>=this.length;
     }
+    get fraction(){
+        const s=this.riding?clamp(this.elapsed/this.length):0;
+        return .5-.5*Math.cos(Math.PI*s);
+    }
     pose(t) {
         const {riding,actor,ship,port}=this;
         const s=riding?clamp(this.elapsed/this.length):0;
-        const f=.5-.5*Math.cos(Math.PI*s);
-        const u=port?1-f:f;
+        const f=this.fraction,u=port?1-f:f;
         const point=this.curve.getPointAt(u);
         const d=this.curve.getTangentAt(u);
         const angle=Math.atan2(d.y,d.x)+(port&&riding?Math.PI:0);

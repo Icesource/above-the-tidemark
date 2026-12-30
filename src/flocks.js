@@ -75,7 +75,16 @@ export function migration(r) {
                 R(.597,1.22)*size,R(0,TAU),0);
         }
     }
+    // The roost behind the bell. Each tern takes a slightly different
+    // amount of time to clear the canopy after a strike.
+    const struck={value:-60.};
+    for(let i=0;i<34;i++){
+        const side=i%2?1:-1;
+        add(87.5+side*R(4.1,14.7),R(41.8,53.8),R(7.,10.1),side*R(5.,11.37),R(2.,9.2),
+            R(3.1,7.53),R(.06,1.34),R(.51,.91),R(0,TAU),2);
+    }
     const vert=/* glsl */`
+        uniform float uStrike;
         attribute vec4 home,orbit,flight;
         attribute vec2 colour;
         varying vec3 vPos;
@@ -86,6 +95,16 @@ export function migration(r) {
             float heading=atan(-orbit.y*sin(a),orbit.x*cos(a))-PI*.5;
             float beat=flight.y+uTime*(10.3+flight.z*2.7);
             float flap=smoothstep(.15,.83,sin(1.63*uTime+flight.y));
+            if(flight.w>1.5){
+                float t=uTime-uStrike-orbit.w;
+                if(t<0. || t>17.){gl_Position=vec4(3.,3.,3.,1.);return;}
+                vec2 forward=vec2(orbit.x,orbit.y);
+                forward.x+=3.14*cos(t*.81+flight.y);
+                bird.xy=home.xy+forward*t;
+                bird.z=home.z+orbit.z*sqrt(t)+1.78*t+sin(2.07*t+flight.x);
+                heading=atan(forward.y,forward.x)-PI*.5;
+                flap=max(flap,1.-smoothstep(.0,4.5,t));
+            }
             float tilt=.26+.226*sin(1.14*uTime+flight.y);
             vec3 p=position*home.w;
             if(colour.x>.5){
@@ -98,7 +117,11 @@ export function migration(r) {
             p.xz=rotate2(.254+.36*cos(2.47*a+flight.y))*p.xz;
             p.xy=rotate2(heading)*p.xy;
             vPos=bird+p;
-            vTone=vec2(colour.y,flight.w);
+            vTone=vec2(colour.y,flight.w>1.5?.22:flight.w);
+            if(flight.w>1.5){
+                float t=uTime-uStrike-orbit.w;
+                vPos=bird+p*smoothstep(0.,.44,t)*(1.-smoothstep(12.,17.,t));
+            }
             gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
         }`;
     const frag=/* glsl */`
@@ -112,7 +135,8 @@ export function migration(r) {
             vec3 shade=mix(white,vec3(.086,.048,.057)*(.526+side),uLate*.921);
             gl_FragColor=paint(vPos,shade*mix(.17,1.,vTone.x));
         }`;
-    const flock=r.add(new T.Mesh(instances(tern(),{home:[4,home],orbit:[4,orbit],flight:[4,flight]}),r.shader(vert,frag)));
+    const flock=r.add(new T.Mesh(instances(tern(),{home:[4,home],orbit:[4,orbit],flight:[4,flight]}),r.shader(vert,frag,{uStrike:struck})));
     flock.frustumCulled=false;
     flock.renderOrder=8;
+    return t=>{if(t-struck.value>13.7)struck.value=t;};
 }

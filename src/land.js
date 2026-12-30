@@ -58,6 +58,7 @@ export function spline(points,subdivisions=9) {
     return path;
 }
 export const paths=routes.map(([w,p])=>[w,spline(p)]);
+export const descent=[GATE,...paths[1][1].filter(([,y])=>y>12&&y<20),...paths[2][1]];
 
 function paintRoads(data) {
     data.fill(10);

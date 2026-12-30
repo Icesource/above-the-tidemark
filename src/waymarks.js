@@ -84,6 +84,7 @@ export function lights(r,mat,world,field){
         varying vec3 vPos;
         void main(){
             vec3 n=faceNormal(vPos);
+            if(distance(cameraPosition,vPos)<1.213+dither()*.65)discard;
             float light=shade(vPos,n,.694);
             float border=min(min(vUv.y,1.-vUv.y),1.-vUv.x);
             vec3 tint=mix(vec3(.683,.012,.003),vec3(.971,.591,.16),1.-smoothstep(.007,.036,abs(border-.064)));

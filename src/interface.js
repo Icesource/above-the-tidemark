@@ -1,10 +1,15 @@
 import {chart} from './chart.js';
+import {interaction} from './voyage.js';
 import {places} from './land.js';
 import {SEA,wrap,TAU} from './common.js';
 
 const $=id=>document.getElementById(id);
 const body=document.body;
 const button=key=>document.querySelector('[data-action="'+key+'"]');
+const prompts={
+    land:'直接靠岸',embark:'登船去白石潮坛',return:'乘船返回旧岸',
+    ascend:'登上悬潮仪',descend:'返回白石潮坛',bell:'敲响铜钟',sundial:'拨动日晷'
+};
 let fadeTimer;
 
 export function stage(value,hint){
@@ -30,7 +35,7 @@ export function failure(e){
 export function hud(land,dispatch,warp){
     const map=$('atlas'),menu=$('settings');
     const chartView=chart(land,i=>{dismiss();warp(i)});
-    const coords=$('position'),ticks=$('ticks'),sign=$('landmark');
+    const ticks=$('ticks'),sign=$('landmark');
     const interact=$('interact');
     let timer,lastPlace='',job='',lastHeight='',nextUpdate=0,mode='';
     function notify(s,ms=1810){
@@ -47,7 +52,7 @@ export function hud(land,dispatch,warp){
         if(menu.open)menu.close();
         $('canvas').focus({preventScroll:true});
     }
-    function panel(name,player,yaw,level) {
+    function panel(name,player,yaw,level,ferry) {
         const d=name==='map'?map:menu;
         const open=d.open;
         dismiss();
@@ -55,7 +60,7 @@ export function hud(land,dispatch,warp){
         body.classList.remove('quiet');
         d.showModal();
         d.scrollTop=0;
-        if(d===map)chartView(player,yaw,nearest(player));
+        if(d===map)chartView(player,yaw,nearest(player),ferry);
         else for(const b of menu.querySelectorAll('[data-level]'))
             b.setAttribute('aria-pressed',String(level===b.dataset.level));
     }
@@ -109,7 +114,7 @@ export function hud(land,dispatch,warp){
         const angle=Math.atan2(target[0]-p.x,target[1]-p.y);
         needle.style.left=(wrap(angle-yaw)*123).toFixed(2)+'px';
     }
-    function tick(time,player,chase,ferry) {
+    function tick(time,player,chase,ferry,guide) {
         if(chase.engaged || ferry.riding)body.classList.remove('intro');
         if(time<nextUpdate && time>nextUpdate-.2)return;
         nextUpdate=time+.087;
@@ -124,9 +129,7 @@ export function hud(land,dispatch,warp){
             $('height').textContent=height;
             lastHeight=height;
         }
-        const hint=ferry.riding?'直接靠岸':ferry.nearest()===0?'登船去白石潮坛':ferry.nearest()===1?'乘船返回旧岸':
-            current===8?'返回白石潮坛':current===7 && player.y>2382?'登上悬潮仪':
-            current===1&&Math.hypot(player.x+48,player.y+59)<7.3?'拨动日晷':'';
+        const hint=prompts[interaction(player,ferry)]||'';
         if(hint!==job){
             job=hint;
             interact.hidden=!hint;
@@ -144,13 +147,20 @@ export function hud(land,dispatch,warp){
             body.classList.toggle('sailing',voyage);
         }
         if(!voyage)compass(chase.yaw,player);
+        const auto=$('pilot');
+        auto.hidden=!guide.active;
+        if(guide.active){
+            const text='渡口　'+Math.ceil(guide.remaining)+' m';
+            const meter=auto.querySelector('span');
+            if(meter.textContent!==text)meter.textContent=text;
+        }
     }
     function restore(i){
         nextUpdate=0;
         body.classList.toggle('intro',!i);
     }
     return {tick,restore,notify,panel,dismiss,icon,button,
-        isOpen:()=>map.open||menu.open,action:()=>job,
+        isOpen:()=>map.open||menu.open,
         photo:state=>body.classList.toggle('photo',state),
         quiet:()=>body.classList.toggle('quiet'),
         brighten:on=>icon('light',on?'dusk':'sun'),

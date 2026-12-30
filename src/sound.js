@@ -92,5 +92,25 @@ export function valleySound(){
             else if(on)ctx.resume().catch(()=>{});
         }
     }
-    return {toggle,update,freeze};
+    function bell(){
+        if(!ctx || !on)return false;
+        const start=ctx.currentTime+.017;
+        pulse(733,.138,.141,.02,'bandpass');
+        // A single bronze impact. Paired, inharmonic modes decay at
+        // different rates and beat against one another as the bell rings.
+        for(const [hz,level,duration] of [[85.2,.09,7.3],[192.7,.148,7.8],[242.4,.046,5.1],
+            [356.8,.079,4.8],[436.6,.062,5.8],[671.9,.033,2.7],[913.2,.023,1.75],[1472.8,.013,1.21]]){
+            for(let i=0;i<2;i++){
+                const mode=ctx.createOscillator(),gain=ctx.createGain();
+                mode.frequency.value=hz+i*(.8+hz*.0013);
+                gain.gain.setValueAtTime(0,start);
+                gain.gain.linearRampToValueAtTime(level*(i?.327:.762),start+.008);
+                gain.gain.exponentialRampToValueAtTime(.00003,start+duration);
+                mode.connect(gain).connect(output);
+                mode.start(start);mode.stop(start+duration+.01);
+            }
+        }
+        return true;
+    }
+    return {toggle,update,freeze,bell};
 }

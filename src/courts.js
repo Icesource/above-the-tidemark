@@ -189,8 +189,7 @@ function belfry(r,mat,world,field,coast=false) {
     for(let i=0;i<sides;i++)b.arch(pillars[i],pillars[(i+1)%sides],rise,coast?.493:.751,coast?.972:1.57,2,10);
     const roof=above(p,high+rise+.24);
     const scale=coast?.681:1.;
-    const z=coast?2.:1.;
-    const rim=pillars[0].clone().sub(p);rim.z=0;
+    let pendulum;
     for(let i=0;i<sides;i++){
         const pillar=pillars[i];
         b.lathe(pillar,[[0,.52],[rise+.71,.41],[rise+.85,.39],[rise+2.04,.04]], [1,6,5],8);
@@ -213,27 +212,37 @@ function belfry(r,mat,world,field,coast=false) {
         world.disk(x,y,1.922,h+5.8);
         b.ring(above(p,3.551),east,north,2.53,.129,5,48);
     }else{
-        const bell=above(p,4.602);
-        b.rod(above(bell,4.33),roof,.309,11);
-        b.lathe(bell,[[0,2.154],[.12,2.281],[.38,2.229],[.452,2.139],[.533,2.098],[.776,1.933],
-            [2.4,1.62],[2.55,1.71],[2.669,1.61],[3.5,1.54],[3.763,1.481],[4.03,1.29],[4.37,.742],[4.49,.47]],
-            [6,5,6,5,11,5,6,6,5,11,5,5,6],32,0,false);
-        b.lathe(bell,[[0,2.154],[0,2.017],[.344,1.891],[2.,1.61],[3.49,1.04]], [6,11,11,3],32,0,false);
-        b.lathe(bell,[[3.41,1.109],[3.49,1.113]],11,32);
-        b.rod(above(bell,-.385),above(bell,2.1),.128,11);
-        b.orb(above(bell,-.487),.373,6,14);
-        for(let i=0;i<12;i++){
-            const a=i*TAU/12;
-            const pos=ray(a,1.786,1.52).add(bell);
-            const across=ray(a+Math.PI*.5);
-            const axial=up.clone().addScaledVector(ray(a),-.19).normalize();
-            b.ring(pos,across,axial,.458,.046,6,24);
-            b.orb(pos,.109,8);
-        }
         pedestal(b,p,.879,.923);b.orb(above(p,1.03),.191,8);
         world.disk(x,y,.87,h+1.34);
+        pendulum=hangingBell(r,mat,p,roof);
     }
     b.mesh(r,mat,coast?'灯岬 · Beacon':'悬钟 · Belfry');
+    return pendulum;
+}
+
+function hangingBell(r,mat,p,roof){
+    const b=new Stonework(158);
+    const bell=above(p,4.602);
+    b.rod(above(bell,4.33),roof,.309,11);
+    b.lathe(bell,[[0,2.154],[.12,2.281],[.38,2.229],[.452,2.139],[.533,2.098],[.776,1.933],
+        [2.4,1.62],[2.55,1.71],[2.669,1.61],[3.5,1.54],[3.763,1.481],[4.03,1.29],[4.37,.742],[4.49,.47]],
+        [6,5,6,5,11,5,6,6,5,11,5,5,6],32,0,false);
+    b.lathe(bell,[[0,2.154],[0,2.017],[.344,1.891],[2.,1.61],[3.49,1.04]], [6,11,11,3],32,0,false);
+    b.lathe(bell,[[3.41,1.109],[3.49,1.113]],11,32);
+    b.rod(above(bell,-.385),above(bell,2.1),.128,11);
+    b.orb(above(bell,-.487),.373,6,14);
+    for(let i=0;i<12;i++){
+        const a=i*TAU/12;
+        const pos=ray(a,1.786,1.52).add(bell);
+        const across=ray(a+Math.PI*.5);
+        const axial=up.clone().addScaledVector(ray(a),-.19).normalize();
+        b.ring(pos,across,axial,.458,.046,6,24);
+        b.orb(pos,.109,8);
+    }
+    const mesh=b.mesh(r,mat,'鸣钟 · Bronze bell');
+    mesh.geometry.translate(-roof.x,-roof.y,-roof.z);
+    mesh.position.copy(roof);
+    return mesh;
 }
 
 function strand(r,mat,world,field) {
@@ -262,12 +271,24 @@ export function courts(r,mat,world,field) {
     strand(r,mat,world,field);
     const rotate=ringsCourt(r,mat,world,field);
     westGallery(r,mat,world,field);
-    belfry(r,mat,world,field);
+    const bell=belfry(r,mat,world,field);
     belfry(r,mat,world,field,true);
     docks(r,mat,world,field);
     const farRing=whiteAltar(r,mat,world,field);
     upperWalk(r,mat,world);
-    return {rotate:t=>{rotate(t);farRing(t);}};
+    let struck=-100;
+    return {
+        rotate(t){
+            rotate(t);farRing(t);
+            const age=t-struck;
+            bell.rotation.y=.173*Math.sin(2.4*age)*Math.exp(-age*.472);
+        },
+        ring(t){
+            if(t-struck<2.61)return false;
+            struck=t;
+            return true;
+        }
+    };
 }
 
 function docks(r,mat,world,field){
@@ -391,6 +412,7 @@ function upperWalk(r,mat,world){
         b.block(above(p,-2.16),length,8.35,.61,5,angle,.036);
         for(const s of [-1,1]){
             const q=point(p,d,3.535*s,u,0.);
+            world.box(q.x,q.y,length+.041,.239,angle,SKY_H+1.123);
             b.block(above(q,-.031),length,.669,.117,5,angle);
             for(const h of [.31,1.023]){
                 const g=above(q,h);
@@ -424,7 +446,11 @@ function upperWalk(r,mat,world){
             b.pier(q,.356,1.47,2);
             world.disk(q.x,q.y,.37,q.z+1.52);
             b.orb(above(q,1.598),.163,i%3===0?8:6);
-            if(Math.abs(next.y-p.y)>4.47)for(const h of [.41,1.05])b.rod(above(q,h),above(next,h),.068,5);
+            if(Math.abs(next.y-p.y)>4.47){
+                for(const h of [.41,1.05])b.rod(above(q,h),above(next,h),.068,5);
+                world.box((q.x+next.x)*.5,(q.y+next.y)*.5,q.distanceTo(next),.14,
+                    Math.atan2(next.y-q.y,next.x-q.x),SKY_H+1.146);
+            }
             if(i%3===0){
                 const z0=above(q,-1.26),z1=above(p,-28.3);
                 b.tube([z0,z0.clone().lerp(z1,.48).addScaledVector(ray(t),1.85),z1],[.437,.649,.231],6);
