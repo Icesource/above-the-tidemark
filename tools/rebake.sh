@@ -15,5 +15,6 @@ mkdir -p proofs/baked docs/assets
 "${CXX:-c++}" -std=c++17 -O3 -ffast-math -pthread tools/sky.cpp -o proofs/sky
 proofs/sky 6144 > proofs/sky.ppm
 cwebp -q 95 -m 5 proofs/sky.ppm -o proofs/baked/cloud.webp
+"$python" tools/miniatures.py
 node tools/pack.mjs
 node tools/build.mjs

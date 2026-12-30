@@ -1,0 +1,7 @@
+* text=auto eol=lf
+docs/assets/*.js binary
+docs/app.js -diff linguist-generated=true
+docs/assets/*.js linguist-generated=true
+*.jpg binary
+*.pdf binary
+*.png binary

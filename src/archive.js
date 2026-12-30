@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {editions} from './editions.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 function fromBase64(s) {
@@ -64,47 +65,7 @@ function decode(item,read) {
     return g;
 }
 
-// Read the archive as data, with a byte counter on the web. For a local
-// double-click, the script tag avoids file-origin restrictions on fetch.
-async function loadValley(progress){
-    const url='./assets/valley.js';
-    if(location.protocol==='file:'){
-        const tag=document.createElement('script');
-        tag.src=url;
-        await new Promise((ok,fail)=>{
-            tag.onload=ok;
-            tag.onerror=()=>fail(Error('找不到山谷资源。请将离线包完整解压后再打开。'));
-            document.head.append(tag);
-        });
-        tag.remove();
-        const encoded=globalThis.TIDEMARK_DATA;
-        delete globalThis.TIDEMARK_DATA;
-        return encoded;
-    }
-    const response=await fetch(url);
-    if(!response.ok)throw Error('暂时无法下载山谷资源，请稍后重试。');
-    let data='';
-    if(response.body){
-        const reader=response.body.getReader(),utf8=new TextDecoder();
-        for(;;){
-            const {done,value}=await reader.read();
-            if(done)break;
-            data+=utf8.decode(value,{stream:true});
-            const mb=data.length/1e6;
-            progress(.074+.29*Math.min(1,mb/16),'正在载入群山　'+mb.toFixed(1)+' MB');
-        }
-        data+=utf8.decode();
-    }else data=await response.text();
-    const prefix='globalThis.TIDEMARK_DATA="';
-    if(!data.startsWith(prefix))throw Error('未能读取山谷资源，请刷新页面。');
-    return data.slice(prefix.length,data.lastIndexOf('"'));
-}
-
-export async function archive(progress) {
-    if(!('DecompressionStream' in globalThis))throw Error('浏览器太旧，请使用较新版的 Chrome、Safari、Firefox 或 Edge。');
-    const source=await loadValley(progress);
-    if(!source)throw Error('山谷资源不完整，请检查网络或重新解压离线包。');
-    const compressed=fromBase64(source);
+async function unpack(compressed) {
     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
     const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
     const start=new DataView(bytes.buffer).getUint32(0,true)+4;
@@ -122,14 +83,120 @@ export async function archive(progress) {
         else if(entry.type==='bytes')bundle[entry.tag]=read(entry.data).slice();
     }
     await MeshoptDecoder.ready;
-    progress(.39);
     for(let i=0;i<entries.length;i++){
         const entry=entries[i];
         if(!entry.vb)continue;
         bundle[entry.tag]=decode(entry,read);
-        if(i%5===0)progress(.39+.143*i/entries.length);
     }
     await Promise.all(textures);
-    progress(.55);
     return bundle;
+}
+
+const disk=()=>location.protocol==='file:';
+
+// File URLs use local script tags. All network payloads are read as plain
+// data, validated for completeness and streamed without evaluating scripts.
+async function load([id,length,version],update){
+    const src='./assets/'+id+'.js';
+    const name='TIDEMARK_'+id;
+    let encoded;
+    if(disk()){
+        const tag=document.createElement('script');
+        tag.src=src;
+        try{
+            await new Promise((ok,fail)=>{
+                tag.onload=ok;
+                tag.onerror=()=>fail(Error('找不到山谷资源。请将离线包完整解压后再打开。'));
+                document.head.append(tag);
+            });
+            encoded=globalThis[name];
+        }finally{
+            tag.remove();
+            delete globalThis[name];
+        }
+    }else{
+        const ctrl=new AbortController();
+        let timer;
+        const keepAlive=()=>{
+            clearTimeout(timer);
+            timer=setTimeout(()=>ctrl.abort(),24000);
+        };
+        let data='';
+        try{
+            keepAlive();
+            const r=await fetch(src+'?v='+version,{signal:ctrl.signal});
+            if(!r.ok)throw Error('暂时无法下载山谷资源，请稍后重试。');
+            if(r.body){
+                const reader=r.body.getReader(),utf8=new TextDecoder();
+                for(;;){
+                    const {done,value}=await reader.read();
+                    if(done)break;
+                    keepAlive();
+                    data+=utf8.decode(value,{stream:true});
+                    update(data.length);
+                }
+                data+=utf8.decode();
+            }else data=await r.text();
+        }finally{clearTimeout(timer);}
+        const prefix='globalThis.'+name+'="';
+        if(!data.startsWith(prefix)||data.length!==length)
+            throw Error('山谷资源不完整，请检查网络后刷新页面。');
+        encoded=data.slice(prefix.length,data.lastIndexOf('"'));
+    }
+    if(!encoded)throw Error('未能载入山谷资源，请重新解压离线包。');
+    update(length);
+    return unpack(fromBase64(encoded));
+}
+
+function measure(list,progress){
+    const total=list.reduce((s,p)=>s+p[1],0),done=new Map();
+    return item=>async()=>{
+        for(let attempt=0;;attempt++){
+            try{
+                return await load(item,received=>{
+                    done.set(item,Math.max(done.get(item)||0,received));
+                    let sum=0;
+                    for(const n of done.values())sum+=n;
+                    progress(sum/total,sum/1000000);
+                });
+            }catch(err){
+                if(disk()||attempt>=1)throw err;
+                await new Promise(resolve=>setTimeout(resolve,815));
+            }
+        }
+    };
+}
+
+export async function archive(progress) {
+    if(!('DecompressionStream' in globalThis))throw Error('浏览器太旧，请使用较新版的 Chrome、Safari、Firefox 或 Edge。');
+    // On disk, jump straight to the full edition. "valley" contains shared
+    // placements, flowers, loose stone and the small boats in both versions.
+    const files=disk()?[...editions.base.filter(([id])=>id==='valley'),...editions.detail]:editions.base;
+    const task=measure(files,(f,mb)=>progress(.074+.407*f,'正在载入群山　'+mb.toFixed(1)+' MB'));
+    const layers=await Promise.all(files.map(f=>task(f)()));
+    progress(.55);
+    return Object.assign({},...layers);
+}
+
+// The second pass never touches the terrain, colliders, skeleton or input.
+// Failure to load a detail package leaves the entire walk available.
+export async function stream(upgrade,progress,pending=editions.detail){
+    if(disk())return [];
+    const files=[...pending],missed=[];
+    const task=measure(files,progress);
+    async function worker(){
+        while(files.length){
+            const item=files.shift();
+            try{
+                const part=await task(item)();
+                await new Promise(resolve=>requestAnimationFrame(resolve));
+                upgrade(part);
+            }catch(error){
+                console.warn('未载入高清资源 '+item[0],error);
+                missed.push(item);
+            }
+        }
+    }
+    await Promise.all([worker(),worker(),worker()]);
+    return missed;
 }

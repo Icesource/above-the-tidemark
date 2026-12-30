@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import {createHash} from 'node:crypto';
 import {writeFileSync,mkdirSync,copyFileSync,readFileSync} from 'node:fs';
 mkdirSync('docs',{recursive:true});
 await build({
@@ -6,10 +7,11 @@ await build({
     legalComments:'eof',minify:true,charset:'utf8',outfile:'docs/app.js',
     define:{__DIAGNOSTICS__:process.argv.includes('--dev')?'true':'false'}
 });
-for(const name of ['index.html','style.css','seal.svg']){
-    try {copyFileSync('src/'+name,'docs/'+name);}
-    catch(e){if(e.code!=='ENOENT'||name==='index.html')throw e;}
-}
+for(const name of ['style.css','seal.svg'])copyFileSync('src/'+name,'docs/'+name);
+const stamp=file=>createHash('sha256').update(readFileSync('docs/'+file)).digest('hex').slice(0,12);
+const html=readFileSync('src/index.html','utf8').replace(/\.\/(app\.js|style\.css)"/g,
+    (_,name)=>'./'+name+'?v='+stamp(name)+'"');
+writeFileSync('docs/index.html',html);
 writeFileSync('docs/.nojekyll','');
 const credits=['Three.js','meshoptimizer'].map((name,i)=>{
     const dir='node_modules/'+['three','meshoptimizer'][i];

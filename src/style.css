@@ -241,3 +241,12 @@ dialog footer b{color:var(--gold);font-size:.77em}
     #notify{font-size:12px}
     .quality{padding:6px 0}
 }
+
+#stream{position:absolute;top:calc(var(--top) + 52px);right:var(--right);font-size:11px;letter-spacing:.07em;color:#ffefc3;padding:4px 11px;background:#0b2228ad;border-radius:20px;text-shadow:0 1px 5px #0005}
+#interface #stream:disabled{pointer-events:none;cursor:default}
+.photo #stream:disabled{display:none}
+@media(max-width:810px),(max-height:520px){
+    #stream{top:calc(var(--top) + 43px);font-size:10px}
+    .sailing #stream:disabled{display:none}
+    #notify{top:calc(var(--top) + 71px)}
+}

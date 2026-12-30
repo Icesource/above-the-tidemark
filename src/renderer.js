@@ -134,6 +134,31 @@ export function renderer(canvas) {
         U.uPlants.value=data.nursery;
         for(const image of [data.schist,data.cloud,data.snow,data.nursery])renderer.initTexture(image);
     }
+    // At a frame boundary replace only surface data. Keep the existing
+    // meshes, transforms, uniform objects and any active animation.
+    function upgrade(data,part){
+        for(const [id,fresh] of Object.entries(part)){
+            const old=data[id];
+            if(fresh.isTexture){
+                renderer.initTexture(fresh);
+                for(const mat of materials)for(const u of Object.values(mat.uniforms)){
+                    if(u.value===old)u.value=fresh;
+                }
+                for(const u of Object.values(U))if(u.value===old)u.value=fresh;
+                if(old.image?.close)old.image.close();
+            }else{
+                if(id==='keeper')fresh.boundingSphere.radius=1.89;
+                scene.traverse(mesh=>{
+                    if(mesh.geometry!==old)return;
+                    mesh.geometry=fresh;
+                    if(fresh.userData.distant)detail.push({mesh,high:fresh,low:fresh.userData.distant});
+                });
+            }
+            data[id]=fresh;
+            old.dispose();
+        }
+        lastReflect=-100;
+    }
     function size(w,h,ratio=1,quality=2) {
         preset=quality;
         camera.aspect=w/h;
@@ -164,6 +189,6 @@ export function renderer(canvas) {
         chooseMeshes(false);
         renderer.render(scene,camera);
     }
-    return {scene,camera,renderer,gl,U,add,shader,resources,size,draw,
+    return {scene,camera,renderer,gl,U,add,shader,resources,upgrade,size,draw,
         invalidate(){lastReflect=-100;},reflect(v){reflect=v;}};
 }

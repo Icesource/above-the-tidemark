@@ -8,7 +8,10 @@
 <meta name="description" content="披上红斗篷，沿着山径走到镜湖。乘归帆号穿过断渡槽，在悬塔上回望群山。可用键鼠或触屏游玩的三维漫游作品。">
 <meta property="og:title" content="潮痕之上 · Above the Tidemark">
 <meta property="og:description" content="从旧岸山门出发，去看一座悬在雪山之间的塔。">
-<meta property="og:image" content="./cover.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://icesource.github.io/above-the-tidemark/">
+<meta property="og:image" content="https://icesource.github.io/above-the-tidemark/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./seal.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
 <script defer src="./app.js"></script>
@@ -71,6 +74,7 @@
         <kbd>F</kbd><span>登上归帆号</span><svg><use href="#i-arrow"/></svg>
     </button>
     <div id="notify" role="status" aria-live="polite"></div>
+    <button id="stream" disabled hidden></button>
     <div id="cameraBar">
         <button data-action="figure" aria-label="显示或隐藏人物"><svg><use href="#i-walk"/></svg> <span>人物</span></button>
         <button data-action="shot" class="shutter"><svg><use href="#i-camera"/></svg> 保存画面</button>

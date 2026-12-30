@@ -1,5 +1,5 @@
 import {renderer} from './renderer.js';
-import {archive} from './archive.js';
+import {archive,stream} from './archive.js';
 import {sky,lake} from './sky.js';
 import {range} from './range.js';
 import {monuments} from './monuments.js';
@@ -239,6 +239,24 @@ async function start(){
     await paint();
     tick=performance.now();loop(tick);
     await paint();ready();
+    async function polish(pending){
+        if(location.protocol==='file:')return;
+        const status=el('stream');
+        status.hidden=false;status.disabled=true;
+        status.textContent='高清细节　0%';
+        const missed=await stream(part=>r.upgrade(a,part),fraction=>{
+            status.textContent='高清细节　'+Math.min(99,Math.floor(fraction*100))+'%';
+        },pending);
+        if(missed.length){
+            status.disabled=false;
+            status.textContent='重新载入高清细节 ↻';
+            status.onclick=()=>polish(missed);
+        }else{
+            status.hidden=true;
+            document.body.classList.add('polished');
+        }
+    }
+    polish();
 
     if(__DIAGNOSTICS__){
         function view(x=-.171,y=.11,z=-.052,yaw=.01588,pitch=.159,fov=2*Math.atan(.69364/r.camera.aspect)*180/Math.PI,late=0){
